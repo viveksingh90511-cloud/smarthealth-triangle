@@ -1,0 +1,61 @@
+disease,specialization,train_support,test_support,precision,recall,f1_score
+psychotic disorder,Psychiatrist,573,114,0.6036,0.5877,0.5956
+schizophrenia,Psychiatrist,579,116,0.688,0.7414,0.7137
+chronic obstructive pulmonary disease (copd),Pulmonologist,580,116,0.6382,0.8362,0.7239
+noninfectious gastroenteritis,Gastroenterologist,861,173,0.7471,0.7341,0.7405
+infectious gastroenteritis,Gastroenterologist,866,173,0.7514,0.7514,0.7514
+acute bronchitis,Pulmonologist,867,173,0.8133,0.7052,0.7554
+herniated disk,Orthopedist,592,118,0.6707,0.9322,0.7801
+spinal stenosis,Orthopedist,862,172,0.8951,0.7442,0.8127
+pneumonia,Pulmonologist,866,173,0.9034,0.7572,0.8239
+spondylosis,Orthopedist,868,174,0.8854,0.7989,0.8399
+asthma,Pulmonologist,581,116,0.8609,0.8534,0.8571
+croup,Pediatrician,577,115,0.7801,0.9565,0.8594
+acute sinusitis,ENT Specialist,592,118,0.8321,0.9237,0.8755
+contact dermatitis,Dermatologist,589,117,0.9009,0.8547,0.8772
+cornea infection,Ophthalmologist,582,117,0.9245,0.8376,0.8789
+blepharitis,Ophthalmologist,573,114,0.8258,0.9561,0.8862
+common cold,General Physician,580,117,0.8571,0.9231,0.8889
+depression,Psychiatrist,593,119,0.9273,0.8571,0.8908
+pelvic inflammatory disease,Gynecologist,574,115,0.8966,0.9043,0.9004
+nose disorder,ENT Specialist,870,174,0.9677,0.8621,0.9119
+psoriasis,Dermatologist,589,118,0.8828,0.9576,0.9187
+eczema,Dermatologist,862,172,0.9506,0.8953,0.9222
+brachial neuritis,Neurologist,588,118,0.9167,0.9322,0.9244
+otitis media,ENT Specialist,577,115,0.9304,0.9304,0.9304
+vulvodynia,Gynecologist,870,174,0.9222,0.954,0.9379
+conjunctivitis due to allergy,Ophthalmologist,867,174,0.9422,0.9368,0.9395
+heart failure,Cardiologist,581,116,0.918,0.9655,0.9412
+sepsis,General Physician,588,118,0.9565,0.9322,0.9442
+panic disorder,Psychiatrist,579,116,0.9256,0.9655,0.9451
+diverticulitis,Gastroenterologist,867,173,0.9326,0.9595,0.9459
+seborrheic dermatitis,Dermatologist,571,115,0.9256,0.9739,0.9492
+acute bronchiolitis,Pediatrician,860,172,0.9641,0.936,0.9499
+angina,Cardiologist,590,118,0.9573,0.9492,0.9532
+pulmonary embolism,Pulmonologist,565,113,0.9905,0.9204,0.9541
+strep throat,ENT Specialist,865,173,0.9817,0.9306,0.9555
+seasonal allergies (hay fever),ENT Specialist,582,117,0.9496,0.9658,0.9576
+conjunctivitis,Ophthalmologist,589,118,0.9823,0.9407,0.961
+heart attack,Cardiologist,579,115,0.9492,0.9739,0.9614
+vaginitis,Gynecologist,586,118,0.9658,0.9576,0.9617
+hypertensive heart disease,Cardiologist,574,115,0.9344,0.9913,0.962
+anxiety,Psychiatrist,855,171,0.976,0.9532,0.9645
+peripheral nerve disorder,Neurologist,868,174,0.9709,0.9598,0.9653
+hyperemesis gravidarum,Gynecologist,581,117,0.9825,0.9573,0.9697
+multiple sclerosis,Neurologist,589,118,0.9512,0.9915,0.971
+allergy,General Physician,574,114,0.9737,0.9737,0.9737
+carpal tunnel syndrome,Neurologist,585,117,1.0,0.9487,0.9737
+macular degeneration,Ophthalmologist,584,117,0.9826,0.9658,0.9741
+pyogenic skin infection,Dermatologist,596,119,0.9748,0.9748,0.9748
+esophagitis,Gastroenterologist,868,174,0.9826,0.9713,0.9769
+drug reaction,General Physician,580,115,0.9744,0.9913,0.9828
+cholecystitis,Gastroenterologist,860,172,0.9941,0.9767,0.9853
+osteoarthritis,Orthopedist,569,113,0.9911,0.9823,0.9867
+ischemic heart disease,Cardiologist,570,114,0.9912,0.9912,0.9912
+diaper rash,Pediatrician,578,116,1.0,0.9828,0.9913
+ear drum damage,Pediatrician,585,117,0.9915,0.9915,0.9915
+hypoglycemia,General Physician,868,173,1.0,0.9884,0.9942
+gout,Orthopedist,865,173,0.9886,1.0,0.9943
+idiopathic painful menstruation,Gynecologist,575,115,1.0,0.9913,0.9956
+developmental disability,Pediatrician,589,118,0.9916,1.0,0.9958
+concussion,Neurologist,851,170,1.0,1.0,1.0

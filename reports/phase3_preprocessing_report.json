@@ -1,0 +1,111 @@
+{
+  "phase": "Phase 3 - Dataset Harmonization and Preprocessing",
+  "primary_dataset_report": {
+    "dataset_name": "Disease-Symptom-Extensive-Clean (2023)",
+    "raw_shape": [
+      246945,
+      378
+    ],
+    "raw_missing_values": 0,
+    "merged_duplicate_symptom_columns": [
+      "regurgitation.1 merged into regurgitation via binary OR"
+    ],
+    "full_dataset_total_diseases": 773,
+    "full_dataset_exact_duplicates_removed": 57298,
+    "full_dataset_deduplicated_rows": 189647,
+    "full_dataset_all_zero_columns_count": 49,
+    "curated_cohort_diseases_count": 60,
+    "curated_cohort_specializations_count": 12,
+    "curated_cohort_raw_rows": 60364,
+    "curated_cohort_deduplicated_rows": 56762,
+    "curated_cohort_active_symptoms": 179,
+    "curated_cohort_inactive_zero_symptoms_dropped": 197,
+    "zero_symptom_rows_dropped": 0,
+    "symptom_count_per_record": {
+      "min": 1,
+      "q25": 5.0,
+      "median": 6.0,
+      "mean": 5.85,
+      "q75": 7.0,
+      "max": 12,
+      "iqr": 2.0,
+      "iqr_upper_threshold": 10.0,
+      "rows_above_iqr_upper": 115,
+      "rows_below_iqr_lower": 63
+    },
+    "ambiguous_feature_vectors": {
+      "unique_feature_groups_with_multiple_labels": 1772,
+      "total_rows_with_ambiguous_vectors": 3825,
+      "percentage_of_cohort": 6.74,
+      "handling_strategy": "Retained to reflect authentic clinical symptom overlap across differential diagnoses; grouped by feature_group_id during StratifiedGroupKFold splitting so identical symptom vectors never cross train/val/test split boundaries."
+    },
+    "class_balance_in_cohort": {
+      "min_class_rows": 791,
+      "max_class_rows": 1218,
+      "median_class_rows": 824.0,
+      "imbalance_ratio_max_to_min": 1.54
+    },
+    "splits": {
+      "train_rows": 40544,
+      "val_rows": 8109,
+      "test_rows": 8109,
+      "train_val_group_overlap": 0,
+      "train_test_group_overlap": 0,
+      "val_test_group_overlap": 0
+    }
+  },
+  "historical_dataset_report": {
+    "dataset_name": "historical_columbia_4920",
+    "raw_train_shape": [
+      4920,
+      134
+    ],
+    "raw_test_shape": [
+      42,
+      133
+    ],
+    "dropped_empty_columns": [
+      "Unnamed: 133"
+    ],
+    "merged_duplicate_columns": [
+      "fluid_overload + fluid_overload.1 -> fluid_overload"
+    ],
+    "fixed_column_typos": {
+      "spotting_ urination": "spotting_urination",
+      "foul_smell_of urine": "foul_smell_of_urine",
+      "dischromic _patches": "dischromic_patches",
+      "cold_hands_and_feets": "cold_hands_and_feet",
+      "swollen_extremeties": "swollen_extremities"
+    },
+    "normalized_disease_typos": {
+      "(vertigo) paroymsal  positional vertigo": "paroxysmal positional vertigo",
+      "dimorphic hemmorhoids(piles)": "hemorrhoids",
+      "osteoarthristis": "osteoarthritis",
+      "peptic ulcer diseae": "peptic ulcer disease",
+      "hepatitis a": "hepatitis a",
+      "diabetes": "diabetes",
+      "hypertension": "hypertension",
+      "bronchial asthma": "asthma",
+      "gerd": "gastroesophageal reflux disease (gerd)",
+      "gastroenteritis": "infectious gastroenteritis",
+      "cervical spondylosis": "spondylosis"
+    },
+    "clean_feature_count": 131,
+    "disease_class_count": 41,
+    "raw_train_rows": 4920,
+    "exact_duplicate_train_rows": 4616,
+    "duplication_percentage": 93.82,
+    "deduplicated_unique_rows": 304,
+    "conflicting_label_groups": 0,
+    "test_set_total_rows": 42,
+    "test_rows_leaked_from_train": 41,
+    "test_leakage_percentage": 97.62
+  },
+  "artifacts_generated": {
+    "canonical_symptom_mapping": "ml-service\\data\\processed\\canonical_symptom_mapping.json",
+    "historical_deduplicated_csv": "ml-service\\data\\processed\\historical_deduplicated_304.csv",
+    "train_split_csv": "ml-service/data/processed/train_60.csv",
+    "val_split_csv": "ml-service/data/processed/val_60.csv",
+    "test_split_csv": "ml-service/data/processed/test_60.csv"
+  }
+}

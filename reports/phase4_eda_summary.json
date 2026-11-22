@@ -1,0 +1,126 @@
+{
+  "total_cohort_unique_records": 56762,
+  "total_active_features": 179,
+  "total_diseases": 60,
+  "total_specializations": 12,
+  "top_20_symptoms": {
+    "cough": 10789,
+    "vomiting": 9004,
+    "fever": 8602,
+    "nasal_congestion": 7965,
+    "shortness_of_breath": 7824,
+    "headache": 7394,
+    "nausea": 6742,
+    "sharp_chest_pain": 6485,
+    "sore_throat": 6059,
+    "coryza": 5758,
+    "sharp_abdominal_pain": 5702,
+    "back_pain": 5383,
+    "difficulty_breathing": 4885,
+    "burning_abdominal_pain": 4543,
+    "chest_tightness": 4250,
+    "dizziness": 4229,
+    "skin_rash": 4203,
+    "arm_pain": 4018,
+    "chills": 3936,
+    "weakness": 3638
+  },
+  "top_15_correlated_symptom_pairs": [
+    {
+      "symptom_a": "loss_of_sensation",
+      "symptom_b": "paresthesia",
+      "phi_correlation": 0.4704
+    },
+    {
+      "symptom_a": "sharp_abdominal_pain",
+      "symptom_b": "burning_abdominal_pain",
+      "phi_correlation": 0.3913
+    },
+    {
+      "symptom_a": "arm_pain",
+      "symptom_b": "loss_of_sensation",
+      "phi_correlation": 0.3881
+    },
+    {
+      "symptom_a": "arm_pain",
+      "symptom_b": "paresthesia",
+      "phi_correlation": 0.3856
+    },
+    {
+      "symptom_a": "nasal_congestion",
+      "symptom_b": "coryza",
+      "phi_correlation": 0.3649
+    },
+    {
+      "symptom_a": "nausea",
+      "symptom_b": "burning_abdominal_pain",
+      "phi_correlation": 0.3535
+    },
+    {
+      "symptom_a": "sore_throat",
+      "symptom_b": "coryza",
+      "phi_correlation": 0.3499
+    },
+    {
+      "symptom_a": "coryza",
+      "symptom_b": "wheezing",
+      "phi_correlation": 0.339
+    },
+    {
+      "symptom_a": "cough",
+      "symptom_b": "nasal_congestion",
+      "phi_correlation": 0.3233
+    },
+    {
+      "symptom_a": "shortness_of_breath",
+      "symptom_b": "sharp_chest_pain",
+      "phi_correlation": 0.3202
+    },
+    {
+      "symptom_a": "nasal_congestion",
+      "symptom_b": "sore_throat",
+      "phi_correlation": 0.3201
+    },
+    {
+      "symptom_a": "sharp_chest_pain",
+      "symptom_b": "chest_tightness",
+      "phi_correlation": 0.3187
+    },
+    {
+      "symptom_a": "fever",
+      "symptom_b": "coryza",
+      "phi_correlation": 0.2956
+    },
+    {
+      "symptom_a": "nausea",
+      "symptom_b": "sharp_abdominal_pain",
+      "phi_correlation": 0.2947
+    },
+    {
+      "symptom_a": "fever",
+      "symptom_b": "nasal_congestion",
+      "phi_correlation": 0.2938
+    }
+  ],
+  "specialization_distribution": {
+    "Cardiologist": 4050,
+    "Psychiatrist": 4451,
+    "Gynecologist": 4463,
+    "Pediatrician": 4464,
+    "General Physician": 4466,
+    "Ophthalmologist": 4475,
+    "Dermatologist": 4489,
+    "Pulmonologist": 4842,
+    "Neurologist": 4874,
+    "ENT Specialist": 4879,
+    "Orthopedist": 5258,
+    "Gastroenterologist": 6051
+  },
+  "charts_saved": [
+    "reports\\figures\\01_disease_class_distribution.png",
+    "reports\\figures\\02_top_20_most_common_symptoms.png",
+    "reports\\figures\\03_missing_values_and_duplicates_audit.png",
+    "reports\\figures\\04_feature_correlation_heatmap.png",
+    "reports\\figures\\04b_symptom_combinations_and_specializations.png"
+  ]
+}

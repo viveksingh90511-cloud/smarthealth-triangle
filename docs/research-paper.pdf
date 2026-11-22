@@ -1,0 +1,225 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>
+endobj
+4 0 obj
+<< /Length 4309 >>
+stream
+0.06 0.46 0.43 rg
+64 732 484 3 re f
+0 0 0 rg
+BT /F2 17 Tf 64 708.0 Td (Smart Health Triage: A Hybrid Machine Learning and) Tj ET
+BT /F2 17 Tf 64 686.0 Td (Clinical Rule-Based System for Patient Acuity) Tj ET
+BT /F2 17 Tf 64 664.0 Td (Stratification) Tj ET
+0.22 0.27 0.35 rg
+BT /F3 11 Tf 64 640.0 Td (Combining NEWS2 Physiological Scoring, Random Forest Inference, and) Tj ET
+0.22 0.27 0.35 rg
+BT /F3 11 Tf 64 625.0 Td (Deterministic Safety Guardrails) Tj ET
+0.1 0.1 0.1 rg
+BT /F1 10 Tf 64 604.0 Td (Smart Health Triage Research & Engineering Team) Tj ET
+0.35 0.4 0.48 rg
+BT /F1 9 Tf 64 590.0 Td (Technical Whitepaper v1.0  |  Architecture: React + Vite, Node.js + Express, Python + FastAPI) Tj ET
+0 0 0 rg
+0.82 0.85 0.89 rg
+64 576 484 0.8 re f
+0 0 0 rg
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 550.0 Td (Abstract) Tj ET
+0 0 0 rg
+BT /F3 10.0 Tf 64 532.0 Td (Emergency departments and urgent-care clinics face rising patient volumes and persistent) Tj ET
+BT /F3 10.0 Tf 64 517.5 Td (triage bottlenecks, where delayed recognition of clinical deterioration directly increases) Tj ET
+BT /F3 10.0 Tf 64 503.0 Td (morbidity and mortality. Purely statistical triage models risk under-triaging rare but life-) Tj ET
+BT /F3 10.0 Tf 64 488.5 Td (threatening presentations, whereas static rule-based protocols struggle to integrate) Tj ET
+BT /F3 10.0 Tf 64 474.0 Td (multivariate interactions across vital signs, pain severity, symptoms, and comorbidities. This) Tj ET
+BT /F3 10.0 Tf 64 459.5 Td (paper presents Smart Health Triage, a modular three-tier clinical decision-support) Tj ET
+BT /F3 10.0 Tf 64 445.0 Td (architecture uniting a React + Vite intake frontend, a Node.js + Express API gateway, and a) Tj ET
+BT /F3 10.0 Tf 64 430.5 Td (Python + FastAPI machine learning microservice. The inference engine combines Royal College of) Tj ET
+BT /F3 10.0 Tf 64 416.0 Td (Physicians NEWS2 physiological scoring, a 23-feature Random Forest ensemble classifier, and) Tj ET
+BT /F3 10.0 Tf 64 401.5 Td (deterministic red-flag safety guardrails to stratify patients across four acuity tiers) Tj ET
+BT /F3 10.0 Tf 64 387.0 Td (\(Emergency, Urgent, Semi-Urgent, Non-Urgent\) while producing human-readable clinical) Tj ET
+BT /F3 10.0 Tf 64 372.5 Td (explanations.) Tj ET
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 345.0 Td (1. Introduction) Tj ET
+0 0 0 rg
+BT /F1 10.0 Tf 64 327.0 Td (Effective patient triage answers a time-critical operational question: who must be evaluated) Tj ET
+BT /F1 10.0 Tf 64 312.5 Td (first? Traditional five-level systems such as the Emergency Severity Index \(ESI\) and the) Tj ET
+BT /F1 10.0 Tf 64 298.0 Td (Manchester Triage System rely heavily on subjective clinical experience, leading to inter-) Tj ET
+BT /F1 10.0 Tf 64 283.5 Td (rater variability during peak crowding. Automated triage assistants can standardize) Tj ET
+BT /F1 10.0 Tf 64 269.0 Td (physiological risk assessment, surface subtle multi-vital abnormalities \(such as an elevated) Tj ET
+BT /F1 10.0 Tf 64 254.5 Td (shock index\), and document structured handoff summaries for attending clinicians.) Tj ET
+BT /F1 10.0 Tf 64 235.0 Td (Our design addresses three core engineering and clinical safety objectives: \(1\) low-latency,) Tj ET
+BT /F1 10.0 Tf 64 220.5 Td (decoupled microservice architecture suitable for web and containerized hospital deployment;) Tj ET
+BT /F1 10.0 Tf 64 206.0 Td (\(2\) zero-under-triage safety overrides for critical physiological thresholds and acute) Tj ET
+BT /F1 10.0 Tf 64 191.5 Td (neurological/cardiopulmonary red flags; and \(3\) transparent explainability exposing both) Tj ET
+BT /F1 10.0 Tf 64 177.0 Td (calibrated class probabilities and clinical contributing factors.) Tj ET
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 149.5 Td (2. System Architecture) Tj ET
+0 0 0 rg
+BT /F1 10.0 Tf 64 131.5 Td (Smart Health Triage adopts a containerized three-service architecture orchestrated via Docker) Tj ET
+BT /F1 10.0 Tf 64 117.0 Td (Compose over an isolated bridge network:) Tj ET
+BT /F1 10 Tf 74 97.5 Td (- Presentation Tier \(frontend - React + Vite\): Responsive clinician/intake SPA) Tj ET
+BT /F1 10 Tf 74 83.3 Td (  supporting vital sign entry, AVPU consciousness grading, canonical symptom) Tj ET
+0.45 0.5 0.56 rg
+BT /F1 8.5 Tf 64 34 Td (Smart Health Triage Technical Research Paper  |  Page 1 of 3) Tj ET
+0 0 0 rg
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 5061 >>
+stream
+BT /F1 10 Tf 74 724.0 Td (  selection, pain slider input, live acuity probability visualization, and) Tj ET
+BT /F1 10 Tf 74 709.8 Td (  filterable triage queue management.) Tj ET
+BT /F1 10 Tf 74 693.6 Td (- Application Gateway Tier \(backend - Node.js + Express\): Enforces strict) Tj ET
+BT /F1 10 Tf 74 679.4 Td (  physiological input validation, mediates HTTP communication with the FastAPI) Tj ET
+BT /F1 10 Tf 74 665.2 Td (  ML service with bounded timeouts, persists timestamped assessment records, and) Tj ET
+BT /F1 10 Tf 74 651.0 Td (  exposes queue analytics \(/api/triage/stats\).) Tj ET
+BT /F1 10 Tf 74 634.8 Td (- Inference Tier \(ml-service - Python + FastAPI\): Hosts the hybrid NEWS2 +) Tj ET
+BT /F1 10 Tf 74 620.6 Td (  Random Forest pipeline, validates payloads via Pydantic v2 schemas, executes) Tj ET
+BT /F1 10 Tf 74 606.4 Td (  clinical safety overrides, and serves self-documenting OpenAPI endpoints) Tj ET
+BT /F1 10 Tf 74 592.2 Td (  \(/api/v1/predict, /api/v1/health\).) Tj ET
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 568.0 Td (3. Hybrid Triage Methodology) Tj ET
+0 0 0 rg
+BT /F2 10.5 Tf 64 546.0 Td (3.1 Feature Representation & NEWS2 Integration) Tj ET
+BT /F1 10.0 Tf 64 531.0 Td (Each patient intake payload is transformed into a 23-dimensional numerical vector combining) Tj ET
+BT /F1 10.0 Tf 64 516.5 Td (demographics \(age\), six continuous vital signs \(temperature, heart rate, systolic BP,) Tj ET
+BT /F1 10.0 Tf 64 502.0 Td (diastolic BP, SpO2, respiratory rate\), pain scale \(0-10\), symptom onset duration, AVPU) Tj ET
+BT /F1 10.0 Tf 64 487.5 Td (consciousness level, composite clinical indices \(NEWS2 score, Shock Index = HR/SBP, Pulse) Tj ET
+BT /F1 10.0 Tf 64 473.0 Td (Pressure = SBP - DBP\), and binary/count indicators for high-risk symptoms and chronic) Tj ET
+BT /F1 10.0 Tf 64 458.5 Td (comorbidities.) Tj ET
+BT /F2 10.5 Tf 64 435.0 Td (3.2 Ensemble Classifier & Safety Guardrail Layer) Tj ET
+BT /F1 10.0 Tf 64 420.0 Td (A balanced Random Forest classifier \(180 trees, max depth 12\) predicts class probabilities) Tj ET
+BT /F1 10.0 Tf 64 405.5 Td (across four adapted clinical acuity tiers. To guarantee patient safety against statistical) Tj ET
+BT /F1 10.0 Tf 64 391.0 Td (edge cases, a deterministic rule engine evaluates critical thresholds in parallel. Whenever) Tj ET
+BT /F1 10.0 Tf 64 376.5 Td (any red-flag condition triggers \(e.g., SpO2 <= 91%, Systolic BP <= 89 mmHg, NEWS2 >= 7, Shock) Tj ET
+BT /F1 10.0 Tf 64 362.0 Td (Index >= 1.10, altered consciousness, stroke signs, severe bleeding, seizure, or high-risk) Tj ET
+BT /F1 10.0 Tf 64 347.5 Td (chest pain\), the guardrail prevents under-triage by elevating the predicted tier and marking) Tj ET
+BT /F1 10.0 Tf 64 333.0 Td (safety_override_applied = true in the response.) Tj ET
+0.93 0.96 0.96 rg
+64 309.49999999999955 484 17 re f
+0.06 0.36 0.34 rg
+BT /F2 9 Tf 69 314.5 Td (Tier) Tj ET
+BT /F2 9 Tf 131 314.5 Td (Urgency Label) Tj ET
+BT /F2 9 Tf 223 314.5 Td (Wait Target) Tj ET
+BT /F2 9 Tf 325 314.5 Td (Primary Clinical Triggers) Tj ET
+0 0 0 rg
+BT /F1 9 Tf 69 297.5 Td (Level 1) Tj ET
+BT /F1 9 Tf 131 297.5 Td (Emergency) Tj ET
+BT /F1 9 Tf 223 297.5 Td (Immediate \(0 min\)) Tj ET
+BT /F1 9 Tf 325 297.5 Td (NEWS2 >= 7, SpO2 <= 91%, Shock >= 1.1, Stroke/Chest) Tj ET
+0.97 0.98 0.99 rg
+64 275.49999999999955 484 17 re f
+0 0 0 rg
+BT /F1 9 Tf 69 280.5 Td (Level 2) Tj ET
+BT /F1 9 Tf 131 280.5 Td (Urgent) Tj ET
+BT /F1 9 Tf 223 280.5 Td (10-15 min) Tj ET
+BT /F1 9 Tf 325 280.5 Td (NEWS2 5-6, SpO2 92-94%, Temp >= 39.5 C, Pain >= 8) Tj ET
+BT /F1 9 Tf 69 263.5 Td (Level 3) Tj ET
+BT /F1 9 Tf 131 263.5 Td (Semi-Urgent) Tj ET
+BT /F1 9 Tf 223 263.5 Td (30-60 min) Tj ET
+BT /F1 9 Tf 325 263.5 Td (Mild vital deviations, moderate diagnostic workup) Tj ET
+0.97 0.98 0.99 rg
+64 241.49999999999955 484 17 re f
+0 0 0 rg
+BT /F1 9 Tf 69 246.5 Td (Level 4) Tj ET
+BT /F1 9 Tf 131 246.5 Td (Non-Urgent) Tj ET
+BT /F1 9 Tf 223 246.5 Td (60-120 min) Tj ET
+BT /F1 9 Tf 325 246.5 Td (Normal vitals \(NEWS2 0-2\), minor self-limiting symptoms) Tj ET
+0.82 0.85 0.89 rg
+64 240.49999999999955 484 0.6 re f
+0 0 0 rg
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 212.5 Td (4. Validation & System Verification) Tj ET
+0 0 0 rg
+BT /F1 10.0 Tf 64 194.5 Td (The hybrid model is trained on a stratified 2,800-patient synthetic clinical cohort spanning) Tj ET
+BT /F1 10.0 Tf 64 180.0 Td (all four acuity tiers with physiologically correlated vital sign distributions and symptom) Tj ET
+BT /F1 10.0 Tf 64 165.5 Td (profiles. Automated verification suites validate both service boundaries: FastAPI TestClient) Tj ET
+BT /F1 10.0 Tf 64 151.0 Td (tests verify health readiness, Level 1 emergency detection, Level 4 non-urgent stratification,) Tj ET
+BT /F1 10.0 Tf 64 136.5 Td (and Pydantic 422 rejection of out-of-range vitals; Node.js integration tests verify Express) Tj ET
+BT /F1 10.0 Tf 64 122.0 Td (validation, assessment persistence, queue filtering, and aggregate queue statistics.) Tj ET
+0.45 0.5 0.56 rg
+BT /F1 8.5 Tf 64 34 Td (Smart Health Triage Technical Research Paper  |  Page 2 of 3) Tj ET
+0 0 0 rg
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 2880 >>
+stream
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 716.0 Td (5. Ethical Considerations & Clinical Limitations) Tj ET
+0 0 0 rg
+BT /F1 10.0 Tf 64 698.0 Td (Machine learning triage tools operate in a high-stakes domain where algorithmic bias, sensor) Tj ET
+BT /F1 10.0 Tf 64 683.5 Td (noise, and unrecorded clinical context can influence predictions. Smart Health Triage is) Tj ET
+BT /F1 10.0 Tf 64 669.0 Td (explicitly designed as a clinician-in-the-loop decision-support prototype rather than an) Tj ET
+BT /F1 10.0 Tf 64 654.5 Td (autonomous diagnostic authority. Production clinical deployment requires prospective) Tj ET
+BT /F1 10.0 Tf 64 640.0 Td (validation on institution-specific Electronic Health Record \(EHR\) cohorts, regulatory) Tj ET
+BT /F1 10.0 Tf 64 625.5 Td (clearance \(e.g., FDA SaMD / EU MDR\), calibration monitoring across demographic subgroups, and) Tj ET
+BT /F1 10.0 Tf 64 611.0 Td (HIPAA/GDPR-compliant encrypted persistence with audit logging.) Tj ET
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 583.5 Td (6. Conclusion) Tj ET
+0 0 0 rg
+BT /F1 10.0 Tf 64 565.5 Td (Smart Health Triage demonstrates a clean, reproducible blueprint for modern clinical decision) Tj ET
+BT /F1 10.0 Tf 64 551.0 Td (support by unifying reactive web UX, validated REST orchestration, and hybrid machine learning) Tj ET
+BT /F1 10.0 Tf 64 536.5 Td (inference with deterministic clinical safety guardrails. Future work includes integrating FHIR) Tj ET
+BT /F1 10.0 Tf 64 522.0 Td (R4 patient resources, longitudinal vital-sign trend modeling, SHAP-based local feature) Tj ET
+BT /F1 10.0 Tf 64 507.5 Td (attributions, and multi-hospital prospective clinical evaluation.) Tj ET
+0.06 0.36 0.34 rg
+BT /F2 12.5 Tf 64 480.0 Td (References) Tj ET
+0 0 0 rg
+BT /F1 10 Tf 74 462.0 Td (- [1] Royal College of Physicians. National Early Warning Score \(NEWS\) 2:) Tj ET
+BT /F1 10 Tf 74 447.8 Td (  Standardising the assessment of acute-illness severity in the NHS. London:) Tj ET
+BT /F1 10 Tf 74 433.6 Td (  RCP, 2017.) Tj ET
+BT /F1 10 Tf 74 417.4 Td (- [2] Gilboy N., Tanabe P., Travers D., Rosenau A.M. Emergency Severity Index) Tj ET
+BT /F1 10 Tf 74 403.2 Td (  \(ESI\): A Triage Tool for Emergency Department Care, Version 4. AHRQ) Tj ET
+BT /F1 10 Tf 74 389.0 Td (  Publication No. 12-0014.) Tj ET
+BT /F1 10 Tf 74 372.8 Td (- [3] Levin S., Toerper M., Hamrock E., et al. Machine-Learning-Based Electronic) Tj ET
+BT /F1 10 Tf 74 358.6 Td (  Triage More Accurately Differentiates Patients With Respect to Clinical) Tj ET
+BT /F1 10 Tf 74 344.4 Td (  Outcomes Compared With the Emergency Severity Index. Annals of Emergency) Tj ET
+BT /F1 10 Tf 74 330.2 Td (  Medicine, 2018; 71\(5\):565-574.) Tj ET
+BT /F1 10 Tf 74 314.0 Td (- [4] Breiman L. Random Forests. Machine Learning, 2001; 45\(1\):5-32.) Tj ET
+0.45 0.5 0.56 rg
+BT /F1 8.5 Tf 64 34 Td (Smart Health Triage Technical Research Paper  |  Page 3 of 3) Tj ET
+0 0 0 rg
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R ] /Count 3 >>
+endobj
+11 0 obj
+<< /Type /Catalog /Pages 10 0 R >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000000238 00000 n 
+0000004598 00000 n 
+0000004745 00000 n 
+0000009857 00000 n 
+0000010004 00000 n 
+0000012935 00000 n 
+0000013082 00000 n 
+0000013154 00000 n 
+trailer
+<< /Size 12 /Root 11 0 R >>
+startxref
+13205
+%%EOF

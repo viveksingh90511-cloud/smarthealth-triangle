@@ -1,0 +1,66 @@
+                                              precision    recall  f1-score   support
+
+                         acute bronchiolitis     0.9641    0.9360    0.9499       172
+                            acute bronchitis     0.8133    0.7052    0.7554       173
+                             acute sinusitis     0.8321    0.9237    0.8755       118
+                                     allergy     0.9737    0.9737    0.9737       114
+                                      angina     0.9573    0.9492    0.9532       118
+                                     anxiety     0.9760    0.9532    0.9645       171
+                                      asthma     0.8609    0.8534    0.8571       116
+                                 blepharitis     0.8258    0.9561    0.8862       114
+                           brachial neuritis     0.9167    0.9322    0.9244       118
+                      carpal tunnel syndrome     1.0000    0.9487    0.9737       117
+                               cholecystitis     0.9941    0.9767    0.9853       172
+chronic obstructive pulmonary disease (copd)     0.6382    0.8362    0.7239       116
+                                 common cold     0.8571    0.9231    0.8889       117
+                                  concussion     1.0000    1.0000    1.0000       170
+                              conjunctivitis     0.9823    0.9407    0.9610       118
+               conjunctivitis due to allergy     0.9422    0.9368    0.9395       174
+                          contact dermatitis     0.9009    0.8547    0.8772       117
+                            cornea infection     0.9245    0.8376    0.8789       117
+                                       croup     0.7801    0.9565    0.8594       115
+                                  depression     0.9273    0.8571    0.8908       119
+                    developmental disability     0.9916    1.0000    0.9958       118
+                                 diaper rash     1.0000    0.9828    0.9913       116
+                              diverticulitis     0.9326    0.9595    0.9459       173
+                               drug reaction     0.9744    0.9913    0.9828       115
+                             ear drum damage     0.9915    0.9915    0.9915       117
+                                      eczema     0.9506    0.8953    0.9222       172
+                                 esophagitis     0.9826    0.9713    0.9769       174
+                                        gout     0.9886    1.0000    0.9943       173
+                                heart attack     0.9492    0.9739    0.9614       115
+                               heart failure     0.9180    0.9655    0.9412       116
+                              herniated disk     0.6707    0.9322    0.7801       118
+                      hyperemesis gravidarum     0.9825    0.9573    0.9697       117
+                  hypertensive heart disease     0.9344    0.9913    0.9620       115
+                                hypoglycemia     1.0000    0.9884    0.9942       173
+             idiopathic painful menstruation     1.0000    0.9913    0.9956       115
+                  infectious gastroenteritis     0.7514    0.7514    0.7514       173
+                      ischemic heart disease     0.9912    0.9912    0.9912       114
+                        macular degeneration     0.9826    0.9658    0.9741       117
+                          multiple sclerosis     0.9512    0.9915    0.9710       118
+               noninfectious gastroenteritis     0.7471    0.7341    0.7405       173
+                               nose disorder     0.9677    0.8621    0.9119       174
+                              osteoarthritis     0.9911    0.9823    0.9867       113
+                                otitis media     0.9304    0.9304    0.9304       115
+                              panic disorder     0.9256    0.9655    0.9451       116
+                 pelvic inflammatory disease     0.8966    0.9043    0.9004       115
+                   peripheral nerve disorder     0.9709    0.9598    0.9653       174
+                                   pneumonia     0.9034    0.7572    0.8239       173
+                                   psoriasis     0.8828    0.9576    0.9187       118
+                          psychotic disorder     0.6036    0.5877    0.5956       114
+                          pulmonary embolism     0.9905    0.9204    0.9541       113
+                     pyogenic skin infection     0.9748    0.9748    0.9748       119
+                               schizophrenia     0.6880    0.7414    0.7137       116
+              seasonal allergies (hay fever)     0.9496    0.9658    0.9576       117
+                       seborrheic dermatitis     0.9256    0.9739    0.9492       115
+                                      sepsis     0.9565    0.9322    0.9442       118
+                             spinal stenosis     0.8951    0.7442    0.8127       172
+                                 spondylosis     0.8854    0.7989    0.8399       174
+                                strep throat     0.9817    0.9306    0.9555       173
+                                   vaginitis     0.9658    0.9576    0.9617       118
+                                  vulvodynia     0.9222    0.9540    0.9379       174
+
+                                    accuracy                         0.9142      8109
+                                   macro avg     0.9161    0.9180    0.9155      8109
+                                weighted avg     0.9178    0.9142    0.9145      8109
