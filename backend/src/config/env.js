@@ -59,8 +59,12 @@ export const env = {
   twilioPhoneNumber: process.env.TWILIO_PHONE_NUMBER || "",
 
   llmProvider: process.env.LLM_PROVIDER || "gemini",
+  geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
   mlServiceUrl: (process.env.ML_SERVICE_URL || "http://localhost:8000").replace(/\/$/, ""),
   mlTimeoutMs: Number(process.env.ML_TIMEOUT_MS || 8000),
+  uploadDir: process.env.UPLOAD_DIR || "uploads",
+  maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES || 5 * 1024 * 1024),
 };
 
 export function assertProductionSecrets() {

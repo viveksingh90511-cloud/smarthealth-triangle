@@ -1,15 +1,25 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { getMyUserProfile, updateMyUserProfile } from "../../api/usersApi.js";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
-import { PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 export default function PatientProfilePage() {
-  const { user } = useAuth();
+  const { user, isPreviewMode } = useAuth();
   const { addToast } = useToast();
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const [loading, setLoading] = useState(!isPreviewMode);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
     defaultValues: {
       name: user?.name || "",
       age: user?.age || 29,
@@ -24,17 +34,91 @@ export default function PatientProfilePage() {
     },
   });
 
-  const onSubmit = () => {
-    addToast({
-      type: "success",
-      title: "Profile Validated (Phase 1 Preview)",
-      message: "Persistent PatientProfile MongoDB updates activate in Phase 2.",
-    });
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await getMyUserProfile();
+      const u = data.user || {};
+      const p = data.profile || {};
+      reset({
+        name: u.name || "",
+        age: p.age ?? "",
+        gender: p.gender || "Male",
+        bloodGroup: p.bloodGroup || "",
+        phone: u.phone || "",
+        city: p.city || "",
+        allergies: (p.allergies || []).join(", "),
+        chronicConditions: (p.chronicConditions || []).join(", "),
+        emergencyName: p.emergencyContact?.name || "",
+        emergencyPhone: p.emergencyContact?.phone || "",
+      });
+    } catch (err) {
+      setError(err.message || "Unable to fetch patient profile.");
+    } finally {
+      setLoading(false);
+    }
+  }, [reset]);
+
+  useEffect(() => {
+    if (!isPreviewMode) {
+      loadProfile();
+    } else {
+      setLoading(false);
+    }
+  }, [isPreviewMode, loadProfile]);
+
+  const onSubmit = async (formValues) => {
+    if (isPreviewMode) {
+      addToast({
+        type: "success",
+        title: "Profile Validated (Phase 1 Preview)",
+        message: "Saved locally in preview mode.",
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateMyUserProfile({
+        name: formValues.name,
+        age: formValues.age === "" ? undefined : Number(formValues.age),
+        gender: formValues.gender,
+        bloodGroup: formValues.bloodGroup,
+        city: formValues.city,
+        allergies: formValues.allergies,
+        chronicConditions: formValues.chronicConditions,
+        emergencyContact: {
+          name: formValues.emergencyName,
+          phone: formValues.emergencyPhone,
+        },
+      });
+      addToast({
+        type: "success",
+        title: "Profile Updated",
+        message: "Your patient demographics and clinical baseline are saved.",
+      });
+    } catch (err) {
+      addToast({ type: "error", title: "Save Failed", message: err.message });
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return <Card className="mx-auto max-w-3xl p-8 text-center text-sm text-slate-500">Loading patient profile...</Card>;
+  }
+
+  if (!isPreviewMode && error) {
+    return <ErrorState title="Could not load profile" message={error} onRetry={loadProfile} />;
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Patient Profile" subtitle="Keep baseline demographics, allergies, and medical history accurate for triage." />
+      <PageHeader
+        title="Patient Profile"
+        subtitle="Keep baseline demographics, allergies, and medical history accurate for triage."
+      />
 
       <Card>
         <CardHeader title="Personal & Clinical Baseline" subtitle="Only minimum necessary patient data is stored" />
@@ -43,12 +127,19 @@ export default function PatientProfilePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">Full Name</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("name", { required: "Name is required" })} />
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  {...register("name", { required: "Name is required" })}
+                />
                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">Age</label>
-                <input type="number" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("age", { min: 0, max: 120 })} />
+                <input
+                  type="number"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  {...register("age", { min: 0, max: 120 })}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">Gender</label>
@@ -65,7 +156,11 @@ export default function PatientProfilePage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">Phone</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("phone")} />
+                <input
+                  disabled={!isPreviewMode}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  {...register("phone")}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">City</label>
@@ -92,7 +187,7 @@ export default function PatientProfilePage() {
               </div>
             </div>
 
-            <Button type="submit">Save Profile Changes</Button>
+            <Button type="submit" loading={saving}>Save Profile Changes</Button>
           </form>
         </CardContent>
       </Card>

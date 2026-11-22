@@ -1,0 +1,169 @@
+{
+  "champion_version": "2.1.0-bernoullinb_alpha0.1-60cls-179sym",
+  "ood_thresholds": {
+    "joint_log_likelihood_p01": -12.4402,
+    "joint_log_likelihood_p05": -12.3448,
+    "joint_log_likelihood_median": -11.9927,
+    "val_joint_log_likelihood_p01": -12.4561,
+    "train_symptom_count_min": 1,
+    "train_symptom_count_max": 12,
+    "train_symptom_count_mean": 5.86,
+    "max_expected_symptoms": 14,
+    "min_matched_symptoms_for_confident_inference": 2
+  },
+  "top_20_permutation_importance": [
+    {
+      "symptom": "headache",
+      "permutation_importance_mean": 0.015822,
+      "permutation_importance_std": 0.000708,
+      "val_prevalence_pct": 12.8
+    },
+    {
+      "symptom": "difficulty_breathing",
+      "permutation_importance_mean": 0.00968,
+      "permutation_importance_std": 0.00107,
+      "val_prevalence_pct": 8.3
+    },
+    {
+      "symptom": "allergic_reaction",
+      "permutation_importance_mean": 0.006886,
+      "permutation_importance_std": 0.00048,
+      "val_prevalence_pct": 5.54
+    },
+    {
+      "symptom": "sharp_chest_pain",
+      "permutation_importance_mean": 0.006715,
+      "permutation_importance_std": 0.001593,
+      "val_prevalence_pct": 11.3
+    },
+    {
+      "symptom": "lip_swelling",
+      "permutation_importance_mean": 0.006024,
+      "permutation_importance_std": 0.000686,
+      "val_prevalence_pct": 1.64
+    },
+    {
+      "symptom": "flu_like_syndrome",
+      "permutation_importance_mean": 0.005949,
+      "permutation_importance_std": 0.000315,
+      "val_prevalence_pct": 1.7
+    },
+    {
+      "symptom": "rectal_bleeding",
+      "permutation_importance_mean": 0.005666,
+      "permutation_importance_std": 0.000203,
+      "val_prevalence_pct": 1.12
+    },
+    {
+      "symptom": "chills",
+      "permutation_importance_mean": 0.005461,
+      "permutation_importance_std": 0.002037,
+      "val_prevalence_pct": 7.07
+    },
+    {
+      "symptom": "coughing_up_sputum",
+      "permutation_importance_mean": 0.005299,
+      "permutation_importance_std": 0.000497,
+      "val_prevalence_pct": 3.3
+    },
+    {
+      "symptom": "disturbance_of_memory",
+      "permutation_importance_mean": 0.005224,
+      "permutation_importance_std": 0.00042,
+      "val_prevalence_pct": 3.71
+    },
+    {
+      "symptom": "low_self_esteem",
+      "permutation_importance_mean": 0.004934,
+      "permutation_importance_std": 0.000187,
+      "val_prevalence_pct": 0.72
+    },
+    {
+      "symptom": "fever",
+      "permutation_importance_mean": 0.004848,
+      "permutation_importance_std": 0.001187,
+      "val_prevalence_pct": 15.33
+    },
+    {
+      "symptom": "skin_moles",
+      "permutation_importance_mean": 0.004835,
+      "permutation_importance_std": 0.000322,
+      "val_prevalence_pct": 1.68
+    },
+    {
+      "symptom": "chest_tightness",
+      "permutation_importance_mean": 0.004714,
+      "permutation_importance_std": 0.002025,
+      "val_prevalence_pct": 8.08
+    },
+    {
+      "symptom": "sore_throat",
+      "permutation_importance_mean": 0.004684,
+      "permutation_importance_std": 0.000955,
+      "val_prevalence_pct": 10.65
+    },
+    {
+      "symptom": "nasal_congestion",
+      "permutation_importance_mean": 0.004583,
+      "permutation_importance_std": 0.000958,
+      "val_prevalence_pct": 13.76
+    },
+    {
+      "symptom": "ache_all_over",
+      "permutation_importance_mean": 0.004397,
+      "permutation_importance_std": 0.00086,
+      "val_prevalence_pct": 2.33
+    },
+    {
+      "symptom": "weakness",
+      "permutation_importance_mean": 0.004372,
+      "permutation_importance_std": 0.000659,
+      "val_prevalence_pct": 6.14
+    },
+    {
+      "symptom": "foreign_body_sensation_in_eye",
+      "permutation_importance_mean": 0.004265,
+      "permutation_importance_std": 0.000487,
+      "val_prevalence_pct": 1.43
+    },
+    {
+      "symptom": "shortness_of_breath",
+      "permutation_importance_mean": 0.004261,
+      "permutation_importance_std": 0.001461,
+      "val_prevalence_pct": 13.43
+    }
+  ],
+  "backup_models": {
+    "logistic_regression_c2": {
+      "path": "ml-service/model_artifacts/backups/logistic_regression_c2.joblib",
+      "size_bytes": 43847,
+      "val_accuracy": 0.9206,
+      "val_macro_f1": 0.9219
+    },
+    "random_forest_200": {
+      "path": "ml-service/model_artifacts/backups/random_forest_200.joblib",
+      "size_bytes": 57532877,
+      "val_accuracy": 0.9193,
+      "val_macro_f1": 0.9211
+    },
+    "extra_trees_200": {
+      "path": "ml-service/model_artifacts/backups/extra_trees_200.joblib",
+      "size_bytes": 78968195,
+      "val_accuracy": 0.9189,
+      "val_macro_f1": 0.9205
+    },
+    "xgboost_hist": {
+      "path": "ml-service/model_artifacts/backups/xgboost_hist.joblib",
+      "size_bytes": 5880817,
+      "val_accuracy": 0.918,
+      "val_macro_f1": 0.9198
+    },
+    "lightgbm_balanced": {
+      "path": "ml-service/model_artifacts/backups/lightgbm_balanced.joblib",
+      "size_bytes": 11264712,
+      "val_accuracy": 0.9177,
+      "val_macro_f1": 0.9193
+    }
+  },
+  "permutation_chart": "reports/figures/08_permutation_importance.png"
+}

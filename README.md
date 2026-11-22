@@ -2,162 +2,157 @@
 
 **A MERN-Based Conversational AI System for Symptom Assessment and Specialist Recommendation**
 
-> **Research & Educational Disclaimer:** Smart Health Triage is a final-year B.Tech CSE research prototype designed strictly for educational and pre-consultation decision-support demonstrations. It is **not** a clinically validated diagnostic tool and must never replace licensed medical professionals or local emergency services.
+> **Research & Educational Disclaimer:** Smart Health Triage is a final-year B.Tech CSE research prototype designed strictly for educational and pre-consultation decision-support demonstrations. It is **not** a clinically validated diagnostic tool and must never replace licensed medical professionals or emergency services (112 / 108 / 911).
 
 ---
 
-## Project Status
+## Project Completion Status
 
-| Phase | Milestone | Status |
+| Phase | Deliverable | Status |
 | :---: | :--- | :---: |
-| **Phase 1** | Project setup, architecture roadmap, service skeletons, polished React + Tailwind UI, navigation, role dashboards & [deterministic mock triage chat engine](docs/TRIAGE_CONVERSATION_ENGINE.md) | **Completed** |
-| **Phase 2** | Backend Express + MongoDB Atlas (Mongoose models), JWT auth, bcrypt, RBAC middleware & seed scripts | Upcoming |
-| **Phase 3** | Multi-turn conversational AI triage engine (Gemini provider abstraction + structured JSON symptom extraction, EN + Hindi/Hinglish) | Planned |
-| **Phase 4** | Deterministic rule-based Emergency Safety Engine (EN + Hindi/Hinglish red flags & test scenarios) | Planned |
-| **Phase 5** | Python ML pipeline (dataset inspection, cleaning, RF & Decision Tree models, metrics, FastAPI `/predict`) | Planned |
-| **Phase 6** | Safety-first Triage Decision Engine & Specialist Recommendation Engine | Planned |
-| **Phase 7** | Doctor profiles, availability schedules & conflict-safe Appointment Booking system | Planned |
-| **Phase 8** | Doctor Dashboard, AI-labelled Structured Patient Summaries & Consultation Notes | Planned |
-| **Phase 9** | Medical Report Upload & Python EasyOCR + OpenCV verification pipeline | Planned |
-| **Phase 10** | Full integration, security hardening, end-to-end tests & deployment preparation | Planned |
+| **Phase 1–3** | Historical dataset audit (`4,920` rows: `93.82%` duplicates / `97.62%` test leakage), primary MIT `Disease-Symptom-Extensive-Clean` curation (`56,762` unique records, `60` diseases, `179` canonical symptoms, `StratifiedGroupKFold`), 9-model benchmark & calibration (`BernoulliNB_alpha0.1`), 5 backup checkpoints, permutation importance, OOD detection, FastAPI inference + OCR API | **Completed & Tested** |
+| **Phase 4–8** | Express + MongoDB backend (Mongoose models, JWT + refresh-token rotation + RBAC, Email/SMS OTP verification, EN/Hindi/Hinglish multi-turn state machine, Gemini/fallback entity extractor, independent Emergency Safety Engine, Triage Decision Engine, Specialist Mapper with GP fallback, Doctor directory, conflict-locked appointments, consultation notes, Multer+OCR medical reports, Admin RBAC, idempotent seeder) | **Completed & Tested** |
+| **Phase 9–13** | Full React + Vite + Tailwind frontend (`frontend/src/api/*`) wired across all Patient, Doctor & Admin portals with calibrated ML bars, explainability chips, OOD/uncertainty warnings, slot booking locks, OCR verification UI, and dev-only preview compatibility | **Completed & Tested** |
+| **Phase 14** | Docker Compose (`mongo:7`, `ml-service`, `backend`, `frontend`), live 3-service E2E smoke verification, `PROJECT_AUDIT.md`, `API-documentation.md`, and `FINAL_PROJECT_REPORT.md` | **Completed & Tested** |
+
+---
+
+## Machine Learning Highlights (`2.1.0-bernoullinb_alpha0.1-60cls-179sym`)
+
+- **Primary Curated Cohort:** `56,762` unique records (`StratifiedGroupKFold`: `40,544` train / `8,109` val / `8,109` test) across **60 diseases** and **179 canonical symptoms** mapped to **12 medical specializations** ([DATASET_COMPARISON_REPORT.md](reports/DATASET_COMPARISON_REPORT.md)).
+- **Champion Model (`BernoulliNB_alpha0.1`):**
+  - **Test Accuracy:** `91.42%` (`95.16%` on unambiguous cases; `88.48%` Top-3 accuracy on overlapping ambiguous cases)
+  - **Test Macro-F1:** `91.55%` | **Balanced Accuracy:** `91.80%` | **Top-3 Accuracy:** `99.10%`
+  - **Test ECE:** `0.0075` | **Test Log-Loss:** `0.1412` | **Specialist Top-1 Accuracy:** `98.03%`
+- **Artifacts & Reports:** [ML_PIPELINE_EVALUATION_REPORT.md](reports/ML_PIPELINE_EVALUATION_REPORT.md), `ml-service/model_artifacts/triage_classifier.joblib` (`16,369 bytes`), 5 archived backup models under `ml-service/model_artifacts/backups/` (`LogisticRegression`, `RandomForest`, `ExtraTrees`, `XGBoost`, `LightGBM`), and OOD/permutation metrics in [phase7_explainability_and_ood_report.json](reports/phase7_explainability_and_ood_report.json).
 
 ---
 
 ## Architecture Overview
 
-Smart Health Triage uses a decoupled **three-service architecture** so secret credentials (MongoDB URI, JWT signing key, Gemini API key) never touch the browser:
-
 ```mermaid
 flowchart LR
-    UI["Frontend<br/>React + Vite + Tailwind<br/>Port 5173"] -->|Axios REST + JWT| API["Backend<br/>Node.js + Express<br/>Port 5000"]
-    API -->|Mongoose ODM| DB[("MongoDB Atlas")]
-    API -->|Provider Abstraction| LLM["Gemini API<br/>(Phase 3)"]
-    API -->|REST JSON| ML["ML & OCR Service<br/>Python + FastAPI<br/>Port 8000"]
-    API -->|Deterministic Check| SAFE["Rule-Based Safety Engine<br/>(Phase 4)"]
+    UI["Frontend<br/>React 18 + Vite 6 + Tailwind<br/>Port 5173 / 3000"] -->|Axios + Bearer JWT| API["Backend Gateway<br/>Node.js + Express<br/>Port 5000"]
+    API -->|Mongoose ODM| DB[("MongoDB<br/>smart-health-triage<br/>Port 27017")]
+    API -->|Priority Scan| SAFE["Independent Emergency<br/>Safety Engine (EN/HI)"]
+    API -->|Optional Key / Fallback| LLM["Gemini Entity Extractor<br/>& Assessment"]
+    API -->|REST JSON / Multipart| ML["Python FastAPI<br/>ML & OCR Service<br/>Port 8000"]
 ```
-
-See [docs/ARCHITECTURE_AND_ROADMAP.md](docs/ARCHITECTURE_AND_ROADMAP.md) for the full system blueprint, database schema plan (11 Mongoose models), RBAC matrix, and phase breakdown.
 
 ---
 
 ## Folder Structure
 
 ```text
-Smart-Health-Triage/
-├── frontend/                     # React + Vite + Tailwind CSS + Router + Recharts
+Smart-Health-Triagle/
+├── frontend/                     # React + Vite + Tailwind CSS + Recharts + React Hook Form
 │   ├── src/
-│   │   ├── api/                  # Axios HTTP client (ready for Phase 2 backend)
-│   │   ├── components/
-│   │   │   ├── layout/           # PublicLayout, DashboardLayout, Sidebar, Topbar
-│   │   │   └── ui/               # Reusable Button, Card, Badge, Modal, Skeleton, Toast, etc.
-│   │   ├── context/              # AuthContext (Phase 1 preview switcher) & ToastContext
-│   │   ├── mocks/                # Clearly separated Phase 1 frontend-only mock fixtures
-│   │   ├── pages/
-│   │   │   ├── public/           # Landing, About, Login, Register
-│   │   │   ├── patient/          # Dashboard, New Triage, Chat, Results, Doctors, Booking, Appointments, Reports, Profile, Settings
-│   │   │   ├── doctor/           # Dashboard, Appointments, Patient Summary, Availability, Profile, Notes
-│   │   │   └── admin/            # Dashboard, Users, Doctor Verification, Appointments, Specializations
-│   │   └── tests/                # Vitest + React Testing Library suite
-│   ├── .env.example
-│   ├── Dockerfile
-│   └── package.json
-│
-├── backend/                      # Node.js + Express REST API skeleton (Phase 2+ full MERN)
-│   ├── src/
-│   │   ├── config/               # Environment & MongoDB connection placeholder
-│   │   ├── middleware/           # Error handler, 404, future auth/RBAC/validation
-│   │   ├── models/               # Mongoose schema blueprint (Phase 2)
-│   │   ├── routes/               # /api/health (live) + 501 phase-tagged module stubs
-│   │   └── services/             # ML health client + AI/Safety/Triage/OCR service placeholders
-│   ├── tests/                    # Automated API tests (Node test + Supertest)
-│   ├── .env.example
-│   ├── Dockerfile
-│   └── package.json
-│
-├── ml-service/                   # Python + FastAPI ML & OCR microservice skeleton
-│   ├── app/
-│   │   ├── routers/              # /api/v1/health (live) & /api/v1/predict (Phase 5 stub)
-│   │   ├── schemas/              # Pydantic v2 input/output contracts
-│   │   ├── services/             # Model registry (honest unloaded state until real dataset training)
-│   │   └── training/             # Phase 5 training pipeline documentation & placeholder
-│   ├── data/                     # Dataset placement guide (~4,920 rows / 132 symptoms / 41 classes)
-│   ├── ocr/                      # Phase 9 EasyOCR + OpenCV module guide
-│   ├── tests/                    # Pytest + FastAPI TestClient verification suite
-│   ├── requirements.txt
-│   ├── .env.example
+│   │   ├── api/                  # client.js, authApi.js, triageApi.js, doctorsApi.js, appointmentsApi.js, reportsApi.js, usersApi.js, adminApi.js
+│   │   ├── context/              # AuthContext.jsx, ToastContext.jsx
+│   │   ├── features/triage/      # Multi-turn hook (live API + dev preview) & triage components
+│   │   ├── pages/                # public/*, patient/*, doctor/*, admin/*
+│   │   └── tests/                # app, authPages, triageChat, triageEngine, liveApiIntegration (31 tests)
 │   └── Dockerfile
-│
-├── docs/
-│   ├── ARCHITECTURE_AND_ROADMAP.md
-│   ├── API-documentation.md
-│   └── research-paper.pdf
-│
-├── .env.example
-├── .gitignore
-├── docker-compose.yml
-└── README.md
+├── backend/                      # Node.js + Express + Mongoose REST API
+│   ├── src/
+│   │   ├── config/               # db.js, env.js
+│   │   ├── controllers/          # auth, users, triage, doctors, appointments, reports, admin
+│   │   ├── middleware/           # auth.middleware.js, errorHandler.js, rateLimit.middleware.js
+│   │   ├── models/               # User, OtpVerification, RefreshToken, PatientProfile, Specialization, DoctorProfile, DoctorAvailability, TriageSession, ConversationMessage, TriageResult, Appointment, ConsultationNote, MedicalDocument
+│   │   ├── routes/               # Express routers mounted at /api/*
+│   │   ├── seeds/                # seedUsers.js (12 specializations, 8 users, availability, sample records)
+│   │   └── services/             # ai/gemini, ml/mlClient, safety/safetyEngine, triage/{lexicon,conversationEngine,decisionEngine,specialistMapper}, auth/*, notifications/*
+│   ├── tests/                    # auth, health, triage, workflow (19 tests)
+│   └── Dockerfile
+├── ml-service/                   # Python + FastAPI ML & OCR microservice
+│   ├── app/
+│   │   ├── routers/              # health.py, predict.py, ocr.py
+│   │   ├── schemas/              # prediction.py
+│   │   ├── services/             # model_registry.py
+│   │   └── training/             # preprocess.py, eda.py, train_and_evaluate.py, optimize_and_explain.py
+│   ├── model_artifacts/          # triage_classifier.joblib + backups/*
+│   ├── ocr/                      # extractor.py (pypdf + OpenCV preprocessing + EasyOCR)
+│   ├── tests/                    # test_api.py (8 tests)
+│   └── Dockerfile
+├── datasets/                     # README, external MIT manifest, historical raw & processed CSVs
+├── reports/                      # Phase 3–7 JSON/MD/CSV reports & matplotlib figures (01..08)
+├── docs/                         # ARCHITECTURE_AND_ROADMAP.md, API-documentation.md, TRIAGE_CONVERSATION_ENGINE.md, research-paper.pdf
+├── PROJECT_AUDIT.md              # Baseline & final audit tracker
+├── FINAL_PROJECT_REPORT.md       # B.Tech completion & viva report
+└── docker-compose.yml            # Multi-container stack (mongo, ml-service, backend, frontend)
 ```
 
 ---
 
-## Quick Start (Local Development — Phase 1)
+## Quick Start (Local Development)
 
-### 1. Frontend (`frontend/`)
+> **Prerequisites:** Node.js `20+`, Python `3.12+`, and local **MongoDB** running on `mongodb://127.0.0.1:27017` (or set `MONGODB_URI` in `backend/.env`).
+
+### 1. Start ML Service (`ml-service/`)
 ```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
+cd ml-service
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-Open **http://localhost:5173** in your browser.
-In Phase 1, you can explore **Public**, **Patient**, **Doctor**, and **Admin** portals using the clearly labelled **Phase 1 Preview Role Switcher** on the Login page or header.
+OpenAPI Swagger UI: **http://127.0.0.1:8000/docs**
 
-### 2. Backend (`backend/`)
+### 2. Seed Database & Start Backend (`backend/`)
 ```bash
 cd backend
-cp .env.example .env
 npm install
+npm run seed
 npm run dev
 ```
 Health check: **http://localhost:5000/api/health**
 
-### 3. ML Service (`ml-service/`)
+### 3. Start Frontend (`frontend/`)
 ```bash
-cd ml-service
-cp .env.example .env
-python -m venv .venv
-
-# Windows (PowerShell)
-.\.venv\Scripts\pip install -r requirements.txt
-.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
-
-# macOS / Linux
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+cd frontend
+npm install
+npm run dev
 ```
-OpenAPI Swagger UI: **http://localhost:8000/docs**
+Open **http://localhost:5173**. Use **Local Seeded Accounts (Real JWT Login)** or enter seeded credentials:
+- **Patient:** `patient.demo@gmail.com` / `Patient@123` (also `priya.nair@gmail.com` / `Patient@123`)
+- **Doctor (Verified Cardiologist):** `doctor.demo@gmail.com` / `Doctor@123`
+- **Doctor (Pending Verification):** `sana.khan@gmail.com` / `Doctor@123`
+- **Admin:** `admin.demo@gmail.com` / `Admin@123`
+
+*(Note: Optional `GEMINI_API_KEY`, Gmail SMTP, and MSG91/Twilio credentials can be added in `backend/.env`; without them, safe deterministic EN/Hindi/Hinglish fallbacks and development OTP previews are active. On Windows hosts with App Control blocking `torchvision` `.pyd` files, `pypdf` PDF extraction works locally while EasyOCR image extraction runs inside the Linux Docker container.)*
 
 ---
 
-## Running Tests
+## Docker Compose Run
 
 ```bash
-# Frontend (Vitest + React Testing Library)
-cd frontend && npm test
+docker compose up --build
+```
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:5000/api`
+- ML & OCR Service: `http://localhost:8000/docs`
+- MongoDB: `mongodb://localhost:27017/smart-health-triage`
 
-# Backend (Supertest + Node test runner)
+---
+
+## Automated Tests & Build Verification
+
+```bash
+# 1. Python ML & OCR Service (Pytest — 8 tests)
+cd ml-service && .\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Node/Express Backend + MongoDB Integration (19 tests across 4 suites)
 cd backend && npm test
 
-# ML Service (Pytest — use python -m pytest on Windows if Application Control blocks pytest.exe)
-cd ml-service && .\.venv\Scripts\python -m pytest -v
+# 3. React Frontend Tests + Production Build (31 tests across 5 suites)
+cd frontend && npm test && npm run build
 ```
 
 ---
 
 ## Documentation
 
-- [Architecture & 10-Phase Roadmap](docs/ARCHITECTURE_AND_ROADMAP.md)
-- [Authentication & Email/SMS Provider Setup Guide](docs/AUTH_SETUP_GUIDE.md)
-- [Triage Conversation Engine Guide](docs/TRIAGE_CONVERSATION_ENGINE.md)
+- [Final Project & Viva Report](FINAL_PROJECT_REPORT.md)
+- [Project Audit & Checkpoints](PROJECT_AUDIT.md)
+- [ML Pipeline Evaluation Report](reports/ML_PIPELINE_EVALUATION_REPORT.md)
+- [Dataset Comparison Report](reports/DATASET_COMPARISON_REPORT.md)
 - [REST API Documentation](docs/API-documentation.md)
-- [Research Paper (PDF)](docs/research-paper.pdf)
+- [Triage Conversation Engine Guide](docs/TRIAGE_CONVERSATION_ENGINE.md)
+- [Architecture & Roadmap](docs/ARCHITECTURE_AND_ROADMAP.md)

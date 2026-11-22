@@ -64,7 +64,7 @@ export default function ChatMessageList({ messages, isTyping }) {
                   ? `You · ${msg.timestamp}`
                   : isSystem
                     ? `Safety Engine · ${msg.timestamp}`
-                    : `Mock engine${stageLabel ? ` · ${stageLabel}` : ""} · ${msg.timestamp}`}
+                    : `${msg.meta?.engine === "live-api" ? "Triage Assistant" : "Mock engine"}${stageLabel ? ` · ${stageLabel}` : ""} · ${msg.timestamp}`}
               </p>
             </div>
           </div>

@@ -1,6 +1,9 @@
 import bcrypt from "bcryptjs";
 import { env } from "../config/env.js";
+import { DOCTOR_VERIFICATION_STATUS, DoctorProfile } from "../models/DoctorProfile.model.js";
 import { OTP_PURPOSES } from "../models/OtpVerification.model.js";
+import { PatientProfile } from "../models/PatientProfile.model.js";
+import { Specialization } from "../models/Specialization.model.js";
 import { ACCOUNT_STATUS, USER_ROLES, User } from "../models/User.model.js";
 import { consumeResetToken, createOtpRecord, verifyOtpRecord } from "../services/auth/otp.service.js";
 import {
@@ -125,6 +128,26 @@ export function createAuthController({
           accountStatus: ACCOUNT_STATUS.PENDING_VERIFICATION,
           termsAcceptedAt: new Date(),
         });
+
+        if (requestedRole === USER_ROLES.PATIENT) {
+          await PatientProfile.create({ userId: user._id });
+        } else if (requestedRole === USER_ROLES.DOCTOR) {
+          let defaultSpec = await Specialization.findOne({ slug: "general-physician" });
+          if (!defaultSpec) {
+            defaultSpec = await Specialization.findOneAndUpdate(
+              { slug: "general-physician" },
+              { $setOnInsert: { name: "General Physician", slug: "general-physician", active: true } },
+              { upsert: true, new: true }
+            );
+          }
+          await DoctorProfile.create({
+            userId: user._id,
+            specializationId: defaultSpec._id,
+            specializationName: defaultSpec.name,
+            registrationNumber: `PENDING-${String(user._id).slice(-6).toUpperCase()}`,
+            verificationStatus: DOCTOR_VERIFICATION_STATUS.PENDING,
+          });
+        }
 
         const { otp, expiresInSeconds, resendCooldownSeconds } = await createOtpRecord({
           userId: user._id,

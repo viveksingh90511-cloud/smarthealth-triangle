@@ -10,7 +10,7 @@ export function createHealthRouter({ checkMlHealthFn = checkMlHealth } = {}) {
     res.json({
       status: "ok",
       service: "smart-health-triage-backend",
-      phase: 2,
+      phase: 14,
       timestamp: new Date().toISOString(),
       dependencies: {
         database: getDatabaseStatus(),

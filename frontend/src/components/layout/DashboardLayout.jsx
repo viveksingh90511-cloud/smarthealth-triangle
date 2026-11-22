@@ -41,7 +41,7 @@ const NAV_BY_ROLE = {
   DOCTOR: [
     { to: "/doctor/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/doctor/appointments", label: "Appointments", icon: Calendar },
-    { to: "/doctor/patients/tri-101", label: "Patient Summary", icon: ClipboardList },
+    { to: "/doctor/patients", label: "Patient Summary", icon: ClipboardList },
     { to: "/doctor/availability", label: "Availability", icon: CalendarClock },
     { to: "/doctor/notes", label: "Consultation Notes", icon: NotebookPen },
     { to: "/doctor/profile", label: "Doctor Profile", icon: UserCircle },

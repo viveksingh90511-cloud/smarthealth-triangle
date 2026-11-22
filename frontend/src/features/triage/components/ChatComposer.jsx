@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Send } from "lucide-react";
 import Button from "../../../components/ui/Button.jsx";
 
-export default function ChatComposer({ onSend, isTyping, isEmergency }) {
+export default function ChatComposer({ onSend, isTyping, isEmergency, isLiveApi = false }) {
   const [value, setValue] = useState("");
   const inputDisabled = isTyping || isEmergency;
   const submitDisabled = inputDisabled || !value.trim();
@@ -42,7 +42,9 @@ export default function ChatComposer({ onSend, isTyping, isEmergency }) {
         </Button>
       </div>
       <p className="text-[11px] text-slate-500">
-        Every message is checked by Phase 1 mock safety rules.
+        {isLiveApi
+          ? "Every message is screened first by the backend Emergency Safety Engine."
+          : "Every message is checked by Phase 1 mock safety rules."}
       </p>
     </form>
   );

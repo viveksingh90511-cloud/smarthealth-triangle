@@ -10,7 +10,12 @@ vi.mock("../api/client.js", () => ({
   setAccessToken: vi.fn(),
   getAccessToken: vi.fn(),
   setUnauthorizedHandler: vi.fn(),
-  apiClient: { get: vi.fn(), post: vi.fn() },
+  apiClient: {
+    get: vi.fn().mockResolvedValue({
+      data: { stats: {}, activityChart: [], upcomingAppointments: [], recentSessions: [] },
+    }),
+    post: vi.fn(),
+  },
 }));
 
 vi.mock("../api/authApi.js", () => ({

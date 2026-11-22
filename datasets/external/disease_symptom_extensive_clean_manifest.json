@@ -1,0 +1,38 @@
+{
+  "dataset_name": "Disease-Symptom-Extensive-Clean (Disease and Symptoms Dataset 2023)",
+  "source_platform": "Hugging Face / Mendeley Data / Kaggle",
+  "source_url": "https://huggingface.co/datasets/dhivyeshrk/Disease-Symptom-Extensive-Clean",
+  "file_name": "Final_Augmented_dataset_Diseases_and_Symptoms.csv",
+  "local_raw_path": "ml-service/data/raw/primary_246k/Final_Augmented_dataset_Diseases_and_Symptoms.csv",
+  "file_size_bytes": 190786867,
+  "license": "MIT",
+  "data_type": "Probabilistically sampled synthetic/curated from clinical symptom-condition occurrence matrices",
+  "raw_dimensions": {
+    "rows": 246945,
+    "columns": 378,
+    "symptom_columns": 377,
+    "disease_classes": 773,
+    "missing_values": 0
+  },
+  "deduplicated_full_dimensions": {
+    "exact_duplicates_removed": 57298,
+    "unique_rows": 189647,
+    "all_zero_columns": 49,
+    "merged_columns": ["regurgitation + regurgitation.1 -> regurgitation"]
+  },
+  "curated_triage_cohort": {
+    "diseases": 60,
+    "specializations": 12,
+    "unique_rows": 56762,
+    "active_canonical_symptoms": 179,
+    "split_strategy": "StratifiedGroupKFold grouped by 179-dim binary symptom vector hash (zero vector overlap across splits)",
+    "train_rows": 40544,
+    "val_rows": 8109,
+    "test_rows": 8109
+  },
+  "limitations": [
+    "Does not include patient age, biological sex, vital signs, or symptom onset duration.",
+    "6.74% (3,825 rows) of unique cohort profiles correspond to multiple clinically overlapping diagnoses.",
+    "Probabilistic symptom combinations are not observational longitudinal EHR patient records and are not clinically validated."
+  ]
+}

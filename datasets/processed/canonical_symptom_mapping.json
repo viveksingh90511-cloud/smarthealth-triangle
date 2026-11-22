@@ -1,0 +1,1516 @@
+{
+  "schema_version": "1.0.0",
+  "total_raw_primary_columns": 377,
+  "merged_duplicate_columns": [
+    "regurgitation + regurgitation.1 -> regurgitation"
+  ],
+  "all_zero_columns_in_full_246k": [
+    "pus_in_sputum",
+    "underweight",
+    "arm_cramps_or_spasms",
+    "abnormal_appearing_tongue",
+    "pallor",
+    "shoulder_cramps_or_spasms",
+    "joint_stiffness_or_tightness",
+    "eye_strain",
+    "pus_in_urine",
+    "abnormal_size_or_shape_of_ear",
+    "elbow_cramps_or_spasms",
+    "feeling_hot_and_cold",
+    "nailbiting",
+    "hip_swelling",
+    "foot_or_toe_cramps_or_spasms",
+    "low_back_swelling",
+    "hip_lump_or_mass",
+    "feet_turned_in",
+    "elbow_stiffness_or_tightness",
+    "mass_on_ear",
+    "throat_irritation",
+    "swollen_tongue",
+    "disturbance_of_smell_or_taste",
+    "discharge_in_stools",
+    "pupils_unequal",
+    "sleepwalking",
+    "skin_oiliness",
+    "knee_cramps_or_spasms",
+    "posture_problems",
+    "bleeding_in_mouth",
+    "tongue_bleeding",
+    "change_in_skin_mole_size_or_color",
+    "polyuria",
+    "infrequent_menstruation",
+    "mass_on_vulva",
+    "jaw_pain",
+    "eyelid_retracted",
+    "elbow_lump_or_mass",
+    "tongue_pain",
+    "low_back_stiffness_or_tightness",
+    "skin_on_head_or_neck_looks_infected",
+    "stuttering_or_stammering",
+    "problems_with_orgasm",
+    "nose_deformity",
+    "lump_over_jaw",
+    "hip_weakness",
+    "back_swelling",
+    "ankle_stiffness_or_tightness",
+    "neck_weakness"
+  ],
+  "active_cohort_feature_count": 179,
+  "active_cohort_features": [
+    {
+      "canonical_name": "abnormal_appearing_skin",
+      "original_primary_column": "abnormal appearing skin",
+      "cohort_frequency": 3082,
+      "cohort_prevalence_pct": 5.43
+    },
+    {
+      "canonical_name": "abnormal_breathing_sounds",
+      "original_primary_column": "abnormal breathing sounds",
+      "cohort_frequency": 413,
+      "cohort_prevalence_pct": 0.728
+    },
+    {
+      "canonical_name": "abnormal_involuntary_movements",
+      "original_primary_column": "abnormal involuntary movements",
+      "cohort_frequency": 2774,
+      "cohort_prevalence_pct": 4.887
+    },
+    {
+      "canonical_name": "abnormal_movement_of_eyelid",
+      "original_primary_column": "abnormal movement of eyelid",
+      "cohort_frequency": 413,
+      "cohort_prevalence_pct": 0.728
+    },
+    {
+      "canonical_name": "abusing_alcohol",
+      "original_primary_column": "abusing alcohol",
+      "cohort_frequency": 835,
+      "cohort_prevalence_pct": 1.471
+    },
+    {
+      "canonical_name": "ache_all_over",
+      "original_primary_column": "ache all over",
+      "cohort_frequency": 1235,
+      "cohort_prevalence_pct": 2.176
+    },
+    {
+      "canonical_name": "acne_or_pimples",
+      "original_primary_column": "acne or pimples",
+      "cohort_frequency": 1527,
+      "cohort_prevalence_pct": 2.69
+    },
+    {
+      "canonical_name": "allergic_reaction",
+      "original_primary_column": "allergic reaction",
+      "cohort_frequency": 3332,
+      "cohort_prevalence_pct": 5.87
+    },
+    {
+      "canonical_name": "ankle_pain",
+      "original_primary_column": "ankle pain",
+      "cohort_frequency": 1030,
+      "cohort_prevalence_pct": 1.815
+    },
+    {
+      "canonical_name": "ankle_swelling",
+      "original_primary_column": "ankle swelling",
+      "cohort_frequency": 612,
+      "cohort_prevalence_pct": 1.078
+    },
+    {
+      "canonical_name": "antisocial_behavior",
+      "original_primary_column": "antisocial behavior",
+      "cohort_frequency": 408,
+      "cohort_prevalence_pct": 0.719
+    },
+    {
+      "canonical_name": "anxiety_and_nervousness",
+      "original_primary_column": "anxiety and nervousness",
+      "cohort_frequency": 2182,
+      "cohort_prevalence_pct": 3.844
+    },
+    {
+      "canonical_name": "arm_pain",
+      "original_primary_column": "arm pain",
+      "cohort_frequency": 4018,
+      "cohort_prevalence_pct": 7.079
+    },
+    {
+      "canonical_name": "arm_weakness",
+      "original_primary_column": "arm weakness",
+      "cohort_frequency": 1413,
+      "cohort_prevalence_pct": 2.489
+    },
+    {
+      "canonical_name": "back_pain",
+      "original_primary_column": "back pain",
+      "cohort_frequency": 5383,
+      "cohort_prevalence_pct": 9.483
+    },
+    {
+      "canonical_name": "bleeding_from_ear",
+      "original_primary_column": "bleeding from ear",
+      "cohort_frequency": 393,
+      "cohort_prevalence_pct": 0.692
+    },
+    {
+      "canonical_name": "bleeding_from_eye",
+      "original_primary_column": "bleeding from eye",
+      "cohort_frequency": 407,
+      "cohort_prevalence_pct": 0.717
+    },
+    {
+      "canonical_name": "blindness",
+      "original_primary_column": "blindness",
+      "cohort_frequency": 422,
+      "cohort_prevalence_pct": 0.743
+    },
+    {
+      "canonical_name": "blood_clots_during_menstrual_periods",
+      "original_primary_column": "blood clots during menstrual periods",
+      "cohort_frequency": 403,
+      "cohort_prevalence_pct": 0.71
+    },
+    {
+      "canonical_name": "blood_in_stool",
+      "original_primary_column": "blood in stool",
+      "cohort_frequency": 2150,
+      "cohort_prevalence_pct": 3.788
+    },
+    {
+      "canonical_name": "breathing_fast",
+      "original_primary_column": "breathing fast",
+      "cohort_frequency": 413,
+      "cohort_prevalence_pct": 0.728
+    },
+    {
+      "canonical_name": "burning_abdominal_pain",
+      "original_primary_column": "burning abdominal pain",
+      "cohort_frequency": 4543,
+      "cohort_prevalence_pct": 8.004
+    },
+    {
+      "canonical_name": "burning_chest_pain",
+      "original_primary_column": "burning chest pain",
+      "cohort_frequency": 411,
+      "cohort_prevalence_pct": 0.724
+    },
+    {
+      "canonical_name": "chest_tightness",
+      "original_primary_column": "chest tightness",
+      "cohort_frequency": 4250,
+      "cohort_prevalence_pct": 7.487
+    },
+    {
+      "canonical_name": "chills",
+      "original_primary_column": "chills",
+      "cohort_frequency": 3936,
+      "cohort_prevalence_pct": 6.934
+    },
+    {
+      "canonical_name": "congestion_in_chest",
+      "original_primary_column": "congestion in chest",
+      "cohort_frequency": 1013,
+      "cohort_prevalence_pct": 1.785
+    },
+    {
+      "canonical_name": "constipation",
+      "original_primary_column": "constipation",
+      "cohort_frequency": 639,
+      "cohort_prevalence_pct": 1.126
+    },
+    {
+      "canonical_name": "coryza",
+      "original_primary_column": "coryza",
+      "cohort_frequency": 5758,
+      "cohort_prevalence_pct": 10.144
+    },
+    {
+      "canonical_name": "cough",
+      "original_primary_column": "cough",
+      "cohort_frequency": 10789,
+      "cohort_prevalence_pct": 19.007
+    },
+    {
+      "canonical_name": "coughing_up_sputum",
+      "original_primary_column": "coughing up sputum",
+      "cohort_frequency": 1967,
+      "cohort_prevalence_pct": 3.465
+    },
+    {
+      "canonical_name": "cramps_and_spasms",
+      "original_primary_column": "cramps and spasms",
+      "cohort_frequency": 1014,
+      "cohort_prevalence_pct": 1.786
+    },
+    {
+      "canonical_name": "decreased_appetite",
+      "original_primary_column": "decreased appetite",
+      "cohort_frequency": 3475,
+      "cohort_prevalence_pct": 6.122
+    },
+    {
+      "canonical_name": "delusions_or_hallucinations",
+      "original_primary_column": "delusions or hallucinations",
+      "cohort_frequency": 1671,
+      "cohort_prevalence_pct": 2.944
+    },
+    {
+      "canonical_name": "depression",
+      "original_primary_column": "depression",
+      "cohort_frequency": 2274,
+      "cohort_prevalence_pct": 4.006
+    },
+    {
+      "canonical_name": "depressive_or_psychotic_symptoms",
+      "original_primary_column": "depressive or psychotic symptoms",
+      "cohort_frequency": 3347,
+      "cohort_prevalence_pct": 5.897
+    },
+    {
+      "canonical_name": "diaper_rash",
+      "original_primary_column": "diaper rash",
+      "cohort_frequency": 426,
+      "cohort_prevalence_pct": 0.751
+    },
+    {
+      "canonical_name": "diarrhea",
+      "original_primary_column": "diarrhea",
+      "cohort_frequency": 2700,
+      "cohort_prevalence_pct": 4.757
+    },
+    {
+      "canonical_name": "difficulty_breathing",
+      "original_primary_column": "difficulty breathing",
+      "cohort_frequency": 4885,
+      "cohort_prevalence_pct": 8.606
+    },
+    {
+      "canonical_name": "difficulty_in_swallowing",
+      "original_primary_column": "difficulty in swallowing",
+      "cohort_frequency": 1226,
+      "cohort_prevalence_pct": 2.16
+    },
+    {
+      "canonical_name": "difficulty_speaking",
+      "original_primary_column": "difficulty speaking",
+      "cohort_frequency": 1004,
+      "cohort_prevalence_pct": 1.769
+    },
+    {
+      "canonical_name": "diminished_hearing",
+      "original_primary_column": "diminished hearing",
+      "cohort_frequency": 818,
+      "cohort_prevalence_pct": 1.441
+    },
+    {
+      "canonical_name": "diminished_vision",
+      "original_primary_column": "diminished vision",
+      "cohort_frequency": 1840,
+      "cohort_prevalence_pct": 3.242
+    },
+    {
+      "canonical_name": "disturbance_of_memory",
+      "original_primary_column": "disturbance of memory",
+      "cohort_frequency": 2131,
+      "cohort_prevalence_pct": 3.754
+    },
+    {
+      "canonical_name": "dizziness",
+      "original_primary_column": "dizziness",
+      "cohort_frequency": 4229,
+      "cohort_prevalence_pct": 7.45
+    },
+    {
+      "canonical_name": "double_vision",
+      "original_primary_column": "double vision",
+      "cohort_frequency": 1127,
+      "cohort_prevalence_pct": 1.985
+    },
+    {
+      "canonical_name": "drug_abuse",
+      "original_primary_column": "drug abuse",
+      "cohort_frequency": 428,
+      "cohort_prevalence_pct": 0.754
+    },
+    {
+      "canonical_name": "dry_or_flaky_scalp",
+      "original_primary_column": "dry or flaky scalp",
+      "cohort_frequency": 416,
+      "cohort_prevalence_pct": 0.733
+    },
+    {
+      "canonical_name": "ear_pain",
+      "original_primary_column": "ear pain",
+      "cohort_frequency": 3408,
+      "cohort_prevalence_pct": 6.004
+    },
+    {
+      "canonical_name": "elbow_pain",
+      "original_primary_column": "elbow pain",
+      "cohort_frequency": 1454,
+      "cohort_prevalence_pct": 2.562
+    },
+    {
+      "canonical_name": "excessive_anger",
+      "original_primary_column": "excessive anger",
+      "cohort_frequency": 1221,
+      "cohort_prevalence_pct": 2.151
+    },
+    {
+      "canonical_name": "eye_burns_or_stings",
+      "original_primary_column": "eye burns or stings",
+      "cohort_frequency": 1501,
+      "cohort_prevalence_pct": 2.644
+    },
+    {
+      "canonical_name": "eye_redness",
+      "original_primary_column": "eye redness",
+      "cohort_frequency": 1885,
+      "cohort_prevalence_pct": 3.321
+    },
+    {
+      "canonical_name": "eyelid_swelling",
+      "original_primary_column": "eyelid swelling",
+      "cohort_frequency": 424,
+      "cohort_prevalence_pct": 0.747
+    },
+    {
+      "canonical_name": "facial_pain",
+      "original_primary_column": "facial pain",
+      "cohort_frequency": 1644,
+      "cohort_prevalence_pct": 2.896
+    },
+    {
+      "canonical_name": "fainting",
+      "original_primary_column": "fainting",
+      "cohort_frequency": 1055,
+      "cohort_prevalence_pct": 1.859
+    },
+    {
+      "canonical_name": "fatigue",
+      "original_primary_column": "fatigue",
+      "cohort_frequency": 1260,
+      "cohort_prevalence_pct": 2.22
+    },
+    {
+      "canonical_name": "fears_and_phobias",
+      "original_primary_column": "fears and phobias",
+      "cohort_frequency": 1854,
+      "cohort_prevalence_pct": 3.266
+    },
+    {
+      "canonical_name": "feeling_ill",
+      "original_primary_column": "feeling ill",
+      "cohort_frequency": 1052,
+      "cohort_prevalence_pct": 1.853
+    },
+    {
+      "canonical_name": "fever",
+      "original_primary_column": "fever",
+      "cohort_frequency": 8602,
+      "cohort_prevalence_pct": 15.155
+    },
+    {
+      "canonical_name": "flu_like_syndrome",
+      "original_primary_column": "flu-like syndrome",
+      "cohort_frequency": 1002,
+      "cohort_prevalence_pct": 1.765
+    },
+    {
+      "canonical_name": "fluid_in_ear",
+      "original_primary_column": "fluid in ear",
+      "cohort_frequency": 797,
+      "cohort_prevalence_pct": 1.404
+    },
+    {
+      "canonical_name": "fluid_retention",
+      "original_primary_column": "fluid retention",
+      "cohort_frequency": 2108,
+      "cohort_prevalence_pct": 3.714
+    },
+    {
+      "canonical_name": "focal_weakness",
+      "original_primary_column": "focal weakness",
+      "cohort_frequency": 404,
+      "cohort_prevalence_pct": 0.712
+    },
+    {
+      "canonical_name": "foot_or_toe_pain",
+      "original_primary_column": "foot or toe pain",
+      "cohort_frequency": 1767,
+      "cohort_prevalence_pct": 3.113
+    },
+    {
+      "canonical_name": "foot_or_toe_swelling",
+      "original_primary_column": "foot or toe swelling",
+      "cohort_frequency": 1038,
+      "cohort_prevalence_pct": 1.829
+    },
+    {
+      "canonical_name": "foreign_body_sensation_in_eye",
+      "original_primary_column": "foreign body sensation in eye",
+      "cohort_frequency": 839,
+      "cohort_prevalence_pct": 1.478
+    },
+    {
+      "canonical_name": "frontal_headache",
+      "original_primary_column": "frontal headache",
+      "cohort_frequency": 854,
+      "cohort_prevalence_pct": 1.505
+    },
+    {
+      "canonical_name": "hand_or_finger_pain",
+      "original_primary_column": "hand or finger pain",
+      "cohort_frequency": 2209,
+      "cohort_prevalence_pct": 3.892
+    },
+    {
+      "canonical_name": "hand_or_finger_stiffness_or_tightness",
+      "original_primary_column": "hand or finger stiffness or tightness",
+      "cohort_frequency": 411,
+      "cohort_prevalence_pct": 0.724
+    },
+    {
+      "canonical_name": "hand_or_finger_swelling",
+      "original_primary_column": "hand or finger swelling",
+      "cohort_frequency": 1442,
+      "cohort_prevalence_pct": 2.54
+    },
+    {
+      "canonical_name": "hand_or_finger_weakness",
+      "original_primary_column": "hand or finger weakness",
+      "cohort_frequency": 411,
+      "cohort_prevalence_pct": 0.724
+    },
+    {
+      "canonical_name": "headache",
+      "original_primary_column": "headache",
+      "cohort_frequency": 7394,
+      "cohort_prevalence_pct": 13.026
+    },
+    {
+      "canonical_name": "heartburn",
+      "original_primary_column": "heartburn",
+      "cohort_frequency": 1496,
+      "cohort_prevalence_pct": 2.636
+    },
+    {
+      "canonical_name": "heavy_menstrual_flow",
+      "original_primary_column": "heavy menstrual flow",
+      "cohort_frequency": 418,
+      "cohort_prevalence_pct": 0.736
+    },
+    {
+      "canonical_name": "hemoptysis",
+      "original_primary_column": "hemoptysis",
+      "cohort_frequency": 397,
+      "cohort_prevalence_pct": 0.699
+    },
+    {
+      "canonical_name": "hip_pain",
+      "original_primary_column": "hip pain",
+      "cohort_frequency": 2156,
+      "cohort_prevalence_pct": 3.798
+    },
+    {
+      "canonical_name": "hoarse_voice",
+      "original_primary_column": "hoarse voice",
+      "cohort_frequency": 411,
+      "cohort_prevalence_pct": 0.724
+    },
+    {
+      "canonical_name": "hostile_behavior",
+      "original_primary_column": "hostile behavior",
+      "cohort_frequency": 1674,
+      "cohort_prevalence_pct": 2.949
+    },
+    {
+      "canonical_name": "hot_flashes",
+      "original_primary_column": "hot flashes",
+      "cohort_frequency": 536,
+      "cohort_prevalence_pct": 0.944
+    },
+    {
+      "canonical_name": "hurts_to_breath",
+      "original_primary_column": "hurts to breath",
+      "cohort_frequency": 1032,
+      "cohort_prevalence_pct": 1.818
+    },
+    {
+      "canonical_name": "hysterical_behavior",
+      "original_primary_column": "hysterical behavior",
+      "cohort_frequency": 828,
+      "cohort_prevalence_pct": 1.459
+    },
+    {
+      "canonical_name": "increased_heart_rate",
+      "original_primary_column": "increased heart rate",
+      "cohort_frequency": 1427,
+      "cohort_prevalence_pct": 2.514
+    },
+    {
+      "canonical_name": "insomnia",
+      "original_primary_column": "insomnia",
+      "cohort_frequency": 2892,
+      "cohort_prevalence_pct": 5.095
+    },
+    {
+      "canonical_name": "intermenstrual_bleeding",
+      "original_primary_column": "intermenstrual bleeding",
+      "cohort_frequency": 413,
+      "cohort_prevalence_pct": 0.728
+    },
+    {
+      "canonical_name": "irregular_appearing_scalp",
+      "original_primary_column": "irregular appearing scalp",
+      "cohort_frequency": 1456,
+      "cohort_prevalence_pct": 2.565
+    },
+    {
+      "canonical_name": "irregular_heartbeat",
+      "original_primary_column": "irregular heartbeat",
+      "cohort_frequency": 1821,
+      "cohort_prevalence_pct": 3.208
+    },
+    {
+      "canonical_name": "irritable_infant",
+      "original_primary_column": "irritable infant",
+      "cohort_frequency": 990,
+      "cohort_prevalence_pct": 1.744
+    },
+    {
+      "canonical_name": "itchiness_of_eye",
+      "original_primary_column": "itchiness of eye",
+      "cohort_frequency": 3082,
+      "cohort_prevalence_pct": 5.43
+    },
+    {
+      "canonical_name": "itching_of_skin",
+      "original_primary_column": "itching of skin",
+      "cohort_frequency": 2686,
+      "cohort_prevalence_pct": 4.732
+    },
+    {
+      "canonical_name": "itchy_scalp",
+      "original_primary_column": "itchy scalp",
+      "cohort_frequency": 413,
+      "cohort_prevalence_pct": 0.728
+    },
+    {
+      "canonical_name": "joint_pain",
+      "original_primary_column": "joint pain",
+      "cohort_frequency": 1402,
+      "cohort_prevalence_pct": 2.47
+    },
+    {
+      "canonical_name": "knee_pain",
+      "original_primary_column": "knee pain",
+      "cohort_frequency": 1664,
+      "cohort_prevalence_pct": 2.932
+    },
+    {
+      "canonical_name": "knee_swelling",
+      "original_primary_column": "knee swelling",
+      "cohort_frequency": 1034,
+      "cohort_prevalence_pct": 1.822
+    },
+    {
+      "canonical_name": "knee_weakness",
+      "original_primary_column": "knee weakness",
+      "cohort_frequency": 414,
+      "cohort_prevalence_pct": 0.729
+    },
+    {
+      "canonical_name": "lack_of_growth",
+      "original_primary_column": "lack of growth",
+      "cohort_frequency": 406,
+      "cohort_prevalence_pct": 0.715
+    },
+    {
+      "canonical_name": "lacrimation",
+      "original_primary_column": "lacrimation",
+      "cohort_frequency": 2780,
+      "cohort_prevalence_pct": 4.898
+    },
+    {
+      "canonical_name": "leg_pain",
+      "original_primary_column": "leg pain",
+      "cohort_frequency": 3527,
+      "cohort_prevalence_pct": 6.214
+    },
+    {
+      "canonical_name": "leg_swelling",
+      "original_primary_column": "leg swelling",
+      "cohort_frequency": 2337,
+      "cohort_prevalence_pct": 4.117
+    },
+    {
+      "canonical_name": "leg_weakness",
+      "original_primary_column": "leg weakness",
+      "cohort_frequency": 1488,
+      "cohort_prevalence_pct": 2.621
+    },
+    {
+      "canonical_name": "lip_swelling",
+      "original_primary_column": "lip swelling",
+      "cohort_frequency": 898,
+      "cohort_prevalence_pct": 1.582
+    },
+    {
+      "canonical_name": "long_menstrual_periods",
+      "original_primary_column": "long menstrual periods",
+      "cohort_frequency": 409,
+      "cohort_prevalence_pct": 0.721
+    },
+    {
+      "canonical_name": "loss_of_sensation",
+      "original_primary_column": "loss of sensation",
+      "cohort_frequency": 3513,
+      "cohort_prevalence_pct": 6.189
+    },
+    {
+      "canonical_name": "low_back_pain",
+      "original_primary_column": "low back pain",
+      "cohort_frequency": 2102,
+      "cohort_prevalence_pct": 3.703
+    },
+    {
+      "canonical_name": "low_self_esteem",
+      "original_primary_column": "low self-esteem",
+      "cohort_frequency": 416,
+      "cohort_prevalence_pct": 0.733
+    },
+    {
+      "canonical_name": "lower_abdominal_pain",
+      "original_primary_column": "lower abdominal pain",
+      "cohort_frequency": 2479,
+      "cohort_prevalence_pct": 4.367
+    },
+    {
+      "canonical_name": "lower_body_pain",
+      "original_primary_column": "lower body pain",
+      "cohort_frequency": 2247,
+      "cohort_prevalence_pct": 3.959
+    },
+    {
+      "canonical_name": "lymphedema",
+      "original_primary_column": "lymphedema",
+      "cohort_frequency": 397,
+      "cohort_prevalence_pct": 0.699
+    },
+    {
+      "canonical_name": "muscle_pain",
+      "original_primary_column": "muscle pain",
+      "cohort_frequency": 890,
+      "cohort_prevalence_pct": 1.568
+    },
+    {
+      "canonical_name": "nasal_congestion",
+      "original_primary_column": "nasal congestion",
+      "cohort_frequency": 7965,
+      "cohort_prevalence_pct": 14.032
+    },
+    {
+      "canonical_name": "nausea",
+      "original_primary_column": "nausea",
+      "cohort_frequency": 6742,
+      "cohort_prevalence_pct": 11.878
+    },
+    {
+      "canonical_name": "neck_pain",
+      "original_primary_column": "neck pain",
+      "cohort_frequency": 3135,
+      "cohort_prevalence_pct": 5.523
+    },
+    {
+      "canonical_name": "nosebleed",
+      "original_primary_column": "nosebleed",
+      "cohort_frequency": 628,
+      "cohort_prevalence_pct": 1.106
+    },
+    {
+      "canonical_name": "obsessions_and_compulsions",
+      "original_primary_column": "obsessions and compulsions",
+      "cohort_frequency": 425,
+      "cohort_prevalence_pct": 0.749
+    },
+    {
+      "canonical_name": "pain_during_intercourse",
+      "original_primary_column": "pain during intercourse",
+      "cohort_frequency": 521,
+      "cohort_prevalence_pct": 0.918
+    },
+    {
+      "canonical_name": "pain_during_pregnancy",
+      "original_primary_column": "pain during pregnancy",
+      "cohort_frequency": 1446,
+      "cohort_prevalence_pct": 2.547
+    },
+    {
+      "canonical_name": "pain_in_eye",
+      "original_primary_column": "pain in eye",
+      "cohort_frequency": 2286,
+      "cohort_prevalence_pct": 4.027
+    },
+    {
+      "canonical_name": "painful_menstruation",
+      "original_primary_column": "painful menstruation",
+      "cohort_frequency": 403,
+      "cohort_prevalence_pct": 0.71
+    },
+    {
+      "canonical_name": "painful_sinuses",
+      "original_primary_column": "painful sinuses",
+      "cohort_frequency": 1018,
+      "cohort_prevalence_pct": 1.793
+    },
+    {
+      "canonical_name": "painful_urination",
+      "original_primary_column": "painful urination",
+      "cohort_frequency": 1436,
+      "cohort_prevalence_pct": 2.53
+    },
+    {
+      "canonical_name": "palpitations",
+      "original_primary_column": "palpitations",
+      "cohort_frequency": 2705,
+      "cohort_prevalence_pct": 4.766
+    },
+    {
+      "canonical_name": "paresthesia",
+      "original_primary_column": "paresthesia",
+      "cohort_frequency": 3496,
+      "cohort_prevalence_pct": 6.159
+    },
+    {
+      "canonical_name": "pelvic_pain",
+      "original_primary_column": "pelvic pain",
+      "cohort_frequency": 1863,
+      "cohort_prevalence_pct": 3.282
+    },
+    {
+      "canonical_name": "peripheral_edema",
+      "original_primary_column": "peripheral edema",
+      "cohort_frequency": 1683,
+      "cohort_prevalence_pct": 2.965
+    },
+    {
+      "canonical_name": "plugged_feeling_in_ear",
+      "original_primary_column": "plugged feeling in ear",
+      "cohort_frequency": 826,
+      "cohort_prevalence_pct": 1.455
+    },
+    {
+      "canonical_name": "problems_during_pregnancy",
+      "original_primary_column": "problems during pregnancy",
+      "cohort_frequency": 404,
+      "cohort_prevalence_pct": 0.712
+    },
+    {
+      "canonical_name": "problems_with_movement",
+      "original_primary_column": "problems with movement",
+      "cohort_frequency": 2245,
+      "cohort_prevalence_pct": 3.955
+    },
+    {
+      "canonical_name": "pulling_at_ears",
+      "original_primary_column": "pulling at ears",
+      "cohort_frequency": 2247,
+      "cohort_prevalence_pct": 3.959
+    },
+    {
+      "canonical_name": "pus_draining_from_ear",
+      "original_primary_column": "pus draining from ear",
+      "cohort_frequency": 524,
+      "cohort_prevalence_pct": 0.923
+    },
+    {
+      "canonical_name": "recent_pregnancy",
+      "original_primary_column": "recent pregnancy",
+      "cohort_frequency": 404,
+      "cohort_prevalence_pct": 0.712
+    },
+    {
+      "canonical_name": "rectal_bleeding",
+      "original_primary_column": "rectal bleeding",
+      "cohort_frequency": 604,
+      "cohort_prevalence_pct": 1.064
+    },
+    {
+      "canonical_name": "redness_in_ear",
+      "original_primary_column": "redness in ear",
+      "cohort_frequency": 427,
+      "cohort_prevalence_pct": 0.752
+    },
+    {
+      "canonical_name": "regurgitation",
+      "original_primary_column": "regurgitation",
+      "cohort_frequency": 609,
+      "cohort_prevalence_pct": 1.073
+    },
+    {
+      "canonical_name": "restlessness",
+      "original_primary_column": "restlessness",
+      "cohort_frequency": 535,
+      "cohort_prevalence_pct": 0.943
+    },
+    {
+      "canonical_name": "rib_pain",
+      "original_primary_column": "rib pain",
+      "cohort_frequency": 600,
+      "cohort_prevalence_pct": 1.057
+    },
+    {
+      "canonical_name": "ringing_in_ear",
+      "original_primary_column": "ringing in ear",
+      "cohort_frequency": 433,
+      "cohort_prevalence_pct": 0.763
+    },
+    {
+      "canonical_name": "seizures",
+      "original_primary_column": "seizures",
+      "cohort_frequency": 1041,
+      "cohort_prevalence_pct": 1.834
+    },
+    {
+      "canonical_name": "sharp_abdominal_pain",
+      "original_primary_column": "sharp abdominal pain",
+      "cohort_frequency": 5702,
+      "cohort_prevalence_pct": 10.045
+    },
+    {
+      "canonical_name": "sharp_chest_pain",
+      "original_primary_column": "sharp chest pain",
+      "cohort_frequency": 6485,
+      "cohort_prevalence_pct": 11.425
+    },
+    {
+      "canonical_name": "shortness_of_breath",
+      "original_primary_column": "shortness of breath",
+      "cohort_frequency": 7824,
+      "cohort_prevalence_pct": 13.784
+    },
+    {
+      "canonical_name": "shoulder_pain",
+      "original_primary_column": "shoulder pain",
+      "cohort_frequency": 2009,
+      "cohort_prevalence_pct": 3.539
+    },
+    {
+      "canonical_name": "side_pain",
+      "original_primary_column": "side pain",
+      "cohort_frequency": 2230,
+      "cohort_prevalence_pct": 3.929
+    },
+    {
+      "canonical_name": "sinus_congestion",
+      "original_primary_column": "sinus congestion",
+      "cohort_frequency": 1046,
+      "cohort_prevalence_pct": 1.843
+    },
+    {
+      "canonical_name": "skin_dryness_peeling_scaliness_or_roughness",
+      "original_primary_column": "skin dryness, peeling, scaliness, or roughness",
+      "cohort_frequency": 1850,
+      "cohort_prevalence_pct": 3.259
+    },
+    {
+      "canonical_name": "skin_growth",
+      "original_primary_column": "skin growth",
+      "cohort_frequency": 828,
+      "cohort_prevalence_pct": 1.459
+    },
+    {
+      "canonical_name": "skin_irritation",
+      "original_primary_column": "skin irritation",
+      "cohort_frequency": 1020,
+      "cohort_prevalence_pct": 1.797
+    },
+    {
+      "canonical_name": "skin_lesion",
+      "original_primary_column": "skin lesion",
+      "cohort_frequency": 2258,
+      "cohort_prevalence_pct": 3.978
+    },
+    {
+      "canonical_name": "skin_moles",
+      "original_primary_column": "skin moles",
+      "cohort_frequency": 950,
+      "cohort_prevalence_pct": 1.674
+    },
+    {
+      "canonical_name": "skin_rash",
+      "original_primary_column": "skin rash",
+      "cohort_frequency": 4203,
+      "cohort_prevalence_pct": 7.405
+    },
+    {
+      "canonical_name": "skin_swelling",
+      "original_primary_column": "skin swelling",
+      "cohort_frequency": 2360,
+      "cohort_prevalence_pct": 4.158
+    },
+    {
+      "canonical_name": "sleepiness",
+      "original_primary_column": "sleepiness",
+      "cohort_frequency": 1212,
+      "cohort_prevalence_pct": 2.135
+    },
+    {
+      "canonical_name": "sneezing",
+      "original_primary_column": "sneezing",
+      "cohort_frequency": 1046,
+      "cohort_prevalence_pct": 1.843
+    },
+    {
+      "canonical_name": "sore_throat",
+      "original_primary_column": "sore throat",
+      "cohort_frequency": 6059,
+      "cohort_prevalence_pct": 10.674
+    },
+    {
+      "canonical_name": "spots_or_clouds_in_vision",
+      "original_primary_column": "spots or clouds in vision",
+      "cohort_frequency": 1260,
+      "cohort_prevalence_pct": 2.22
+    },
+    {
+      "canonical_name": "stomach_bloating",
+      "original_primary_column": "stomach bloating",
+      "cohort_frequency": 575,
+      "cohort_prevalence_pct": 1.013
+    },
+    {
+      "canonical_name": "suprapubic_pain",
+      "original_primary_column": "suprapubic pain",
+      "cohort_frequency": 1229,
+      "cohort_prevalence_pct": 2.165
+    },
+    {
+      "canonical_name": "sweating",
+      "original_primary_column": "sweating",
+      "cohort_frequency": 1837,
+      "cohort_prevalence_pct": 3.236
+    },
+    {
+      "canonical_name": "swollen_eye",
+      "original_primary_column": "swollen eye",
+      "cohort_frequency": 2633,
+      "cohort_prevalence_pct": 4.639
+    },
+    {
+      "canonical_name": "symptoms_of_eye",
+      "original_primary_column": "symptoms of eye",
+      "cohort_frequency": 1830,
+      "cohort_prevalence_pct": 3.224
+    },
+    {
+      "canonical_name": "symptoms_of_the_face",
+      "original_primary_column": "symptoms of the face",
+      "cohort_frequency": 409,
+      "cohort_prevalence_pct": 0.721
+    },
+    {
+      "canonical_name": "symptoms_of_the_kidneys",
+      "original_primary_column": "symptoms of the kidneys",
+      "cohort_frequency": 609,
+      "cohort_prevalence_pct": 1.073
+    },
+    {
+      "canonical_name": "temper_problems",
+      "original_primary_column": "temper problems",
+      "cohort_frequency": 2183,
+      "cohort_prevalence_pct": 3.846
+    },
+    {
+      "canonical_name": "throat_feels_tight",
+      "original_primary_column": "throat feels tight",
+      "cohort_frequency": 409,
+      "cohort_prevalence_pct": 0.721
+    },
+    {
+      "canonical_name": "throat_swelling",
+      "original_primary_column": "throat swelling",
+      "cohort_frequency": 394,
+      "cohort_prevalence_pct": 0.694
+    },
+    {
+      "canonical_name": "too_little_hair",
+      "original_primary_column": "too little hair",
+      "cohort_frequency": 402,
+      "cohort_prevalence_pct": 0.708
+    },
+    {
+      "canonical_name": "unpredictable_menstruation",
+      "original_primary_column": "unpredictable menstruation",
+      "cohort_frequency": 401,
+      "cohort_prevalence_pct": 0.706
+    },
+    {
+      "canonical_name": "upper_abdominal_pain",
+      "original_primary_column": "upper abdominal pain",
+      "cohort_frequency": 1806,
+      "cohort_prevalence_pct": 3.182
+    },
+    {
+      "canonical_name": "vaginal_discharge",
+      "original_primary_column": "vaginal discharge",
+      "cohort_frequency": 1974,
+      "cohort_prevalence_pct": 3.478
+    },
+    {
+      "canonical_name": "vaginal_itching",
+      "original_primary_column": "vaginal itching",
+      "cohort_frequency": 813,
+      "cohort_prevalence_pct": 1.432
+    },
+    {
+      "canonical_name": "vaginal_pain",
+      "original_primary_column": "vaginal pain",
+      "cohort_frequency": 1025,
+      "cohort_prevalence_pct": 1.806
+    },
+    {
+      "canonical_name": "vaginal_redness",
+      "original_primary_column": "vaginal redness",
+      "cohort_frequency": 414,
+      "cohort_prevalence_pct": 0.729
+    },
+    {
+      "canonical_name": "vomiting",
+      "original_primary_column": "vomiting",
+      "cohort_frequency": 9004,
+      "cohort_prevalence_pct": 15.863
+    },
+    {
+      "canonical_name": "vomiting_blood",
+      "original_primary_column": "vomiting blood",
+      "cohort_frequency": 517,
+      "cohort_prevalence_pct": 0.911
+    },
+    {
+      "canonical_name": "warts",
+      "original_primary_column": "warts",
+      "cohort_frequency": 612,
+      "cohort_prevalence_pct": 1.078
+    },
+    {
+      "canonical_name": "weakness",
+      "original_primary_column": "weakness",
+      "cohort_frequency": 3638,
+      "cohort_prevalence_pct": 6.409
+    },
+    {
+      "canonical_name": "weight_gain",
+      "original_primary_column": "weight gain",
+      "cohort_frequency": 409,
+      "cohort_prevalence_pct": 0.721
+    },
+    {
+      "canonical_name": "wheezing",
+      "original_primary_column": "wheezing",
+      "cohort_frequency": 3477,
+      "cohort_prevalence_pct": 6.126
+    },
+    {
+      "canonical_name": "white_discharge_from_eye",
+      "original_primary_column": "white discharge from eye",
+      "cohort_frequency": 799,
+      "cohort_prevalence_pct": 1.408
+    },
+    {
+      "canonical_name": "wrist_pain",
+      "original_primary_column": "wrist pain",
+      "cohort_frequency": 1025,
+      "cohort_prevalence_pct": 1.806
+    },
+    {
+      "canonical_name": "wrist_swelling",
+      "original_primary_column": "wrist swelling",
+      "cohort_frequency": 1047,
+      "cohort_prevalence_pct": 1.845
+    }
+  ],
+  "frontend_lexicon_to_canonical_mapping": {
+    "fever": [
+      "fever"
+    ],
+    "dry_cough": [
+      "cough"
+    ],
+    "cough": [
+      "cough"
+    ],
+    "chest_tightness": [
+      "chest_tightness"
+    ],
+    "chest_pain": [
+      "sharp_chest_pain"
+    ],
+    "shortness_of_breath": [
+      "shortness_of_breath",
+      "difficulty_breathing"
+    ],
+    "headache": [
+      "headache",
+      "frontal_headache"
+    ],
+    "dizziness": [
+      "dizziness"
+    ],
+    "nausea_vomiting": [
+      "nausea",
+      "vomiting"
+    ],
+    "abdominal_pain": [
+      "sharp_abdominal_pain",
+      "lower_abdominal_pain",
+      "upper_abdominal_pain",
+      "burning_abdominal_pain"
+    ],
+    "sore_throat": [
+      "sore_throat"
+    ],
+    "fatigue": [
+      "fatigue",
+      "weakness"
+    ],
+    "body_ache": [
+      "ache_all_over",
+      "muscle_pain"
+    ],
+    "diarrhea": [
+      "diarrhea"
+    ],
+    "rash": [
+      "skin_rash",
+      "itching_of_skin"
+    ],
+    "wheezing": [
+      "wheezing"
+    ],
+    "runny_nose": [
+      "coryza",
+      "nasal_congestion"
+    ],
+    "back_pain": [
+      "back_pain",
+      "low_back_pain"
+    ],
+    "joint_pain": [
+      "joint_pain"
+    ],
+    "sweating": [
+      "sweating"
+    ]
+  },
+  "historical_132_to_primary_canonical_mapping": {
+    "itching": {
+      "canonical_primary": "itching_of_skin",
+      "justification": "Cutaneous pruritus is termed 'itching' in historical dataset and 'itching of skin' in primary 246K dataset."
+    },
+    "skin_rash": {
+      "canonical_primary": "skin_rash",
+      "justification": "Exact clinical term match."
+    },
+    "continuous_sneezing": {
+      "canonical_primary": "sneezing",
+      "justification": "Sneezing reflex symptom indicator."
+    },
+    "chills": {
+      "canonical_primary": "chills",
+      "justification": "Exact clinical term match."
+    },
+    "joint_pain": {
+      "canonical_primary": "joint_pain",
+      "justification": "Exact clinical term match (arthralgia)."
+    },
+    "stomach_pain": {
+      "canonical_primary": "sharp_abdominal_pain",
+      "justification": "Mapped alongside abdominal_pain to primary abdominal pain indicator for cross-source projection."
+    },
+    "abdominal_pain": {
+      "canonical_primary": "sharp_abdominal_pain",
+      "justification": "Primary dataset represents acute abdominal pain under 'sharp abdominal pain' / 'burning abdominal pain' / 'lower abdominal pain'."
+    },
+    "acidity": {
+      "canonical_primary": "heartburn",
+      "justification": "Gastric acid reflux sensation is termed 'acidity' in South Asian clinical intake and 'heartburn' in primary dataset."
+    },
+    "ulcers_on_tongue": {
+      "canonical_primary": "mouth_ulcer",
+      "justification": "Oral/lingual mucosal ulceration."
+    },
+    "vomiting": {
+      "canonical_primary": "vomiting",
+      "justification": "Exact clinical term match (emesis)."
+    },
+    "burning_micturition": {
+      "canonical_primary": "painful_urination",
+      "justification": "Dysuria ('burning micturition' vs 'painful urination')."
+    },
+    "fatigue": {
+      "canonical_primary": "fatigue",
+      "justification": "Exact clinical term match."
+    },
+    "weight_gain": {
+      "canonical_primary": "weight_gain",
+      "justification": "Exact clinical term match."
+    },
+    "anxiety": {
+      "canonical_primary": "anxiety_and_nervousness",
+      "justification": "Primary dataset encodes anxiety symptom as 'anxiety and nervousness'."
+    },
+    "weight_loss": {
+      "canonical_primary": "recent_weight_loss",
+      "justification": "Unintentional/recent weight loss symptom."
+    },
+    "restlessness": {
+      "canonical_primary": "restlessness",
+      "justification": "Exact clinical term match."
+    },
+    "cough": {
+      "canonical_primary": "cough",
+      "justification": "Exact clinical term match."
+    },
+    "high_fever": {
+      "canonical_primary": "fever",
+      "justification": "Primary binary symptom schema does not stratify fever by temperature threshold; both high_fever and mild_fever project to 'fever'."
+    },
+    "mild_fever": {
+      "canonical_primary": "fever",
+      "justification": "Projected to canonical binary 'fever' with granularity difference documented."
+    },
+    "breathlessness": {
+      "canonical_primary": "shortness_of_breath",
+      "justification": "Dyspnea ('breathlessness' vs 'shortness of breath')."
+    },
+    "sweating": {
+      "canonical_primary": "sweating",
+      "justification": "Exact clinical term match (diaphoresis)."
+    },
+    "headache": {
+      "canonical_primary": "headache",
+      "justification": "Exact clinical term match (cephalalgia)."
+    },
+    "yellowish_skin": {
+      "canonical_primary": "jaundice",
+      "justification": "Cutaneous icterus / jaundice."
+    },
+    "nausea": {
+      "canonical_primary": "nausea",
+      "justification": "Exact clinical term match."
+    },
+    "loss_of_appetite": {
+      "canonical_primary": "decreased_appetite",
+      "justification": "Anorexia / decreased appetite."
+    },
+    "back_pain": {
+      "canonical_primary": "back_pain",
+      "justification": "Exact clinical term match."
+    },
+    "constipation": {
+      "canonical_primary": "constipation",
+      "justification": "Exact clinical term match."
+    },
+    "diarrhoea": {
+      "canonical_primary": "diarrhea",
+      "justification": "British ('diarrhoea') vs American ('diarrhea') spelling normalization."
+    },
+    "swelling_of_stomach": {
+      "canonical_primary": "abdominal_distention",
+      "justification": "Abdominal swelling/distention."
+    },
+    "distention_of_abdomen": {
+      "canonical_primary": "abdominal_distention",
+      "justification": "Abdominal distention."
+    },
+    "swelled_lymph_nodes": {
+      "canonical_primary": "swollen_lymph_nodes",
+      "justification": "Lymphadenopathy ('swelled' vs 'swollen' lymph nodes)."
+    },
+    "blurred_and_distorted_vision": {
+      "canonical_primary": "diminished_vision",
+      "justification": "Visual acuity impairment."
+    },
+    "phlegm": {
+      "canonical_primary": "coughing_up_sputum",
+      "justification": "Productive sputum expectoration."
+    },
+    "redness_of_eyes": {
+      "canonical_primary": "eye_redness",
+      "justification": "Conjunctival injection / eye redness."
+    },
+    "runny_nose": {
+      "canonical_primary": "coryza",
+      "justification": "Rhinorrhea / runny nose is encoded as 'coryza' in primary dataset."
+    },
+    "congestion": {
+      "canonical_primary": "nasal_congestion",
+      "justification": "Upper airway/nasal congestion."
+    },
+    "chest_pain": {
+      "canonical_primary": "sharp_chest_pain",
+      "justification": "Thoracic pain indicator in primary dataset."
+    },
+    "fast_heart_rate": {
+      "canonical_primary": "increased_heart_rate",
+      "justification": "Tachycardia ('fast heart rate' vs 'increased heart rate')."
+    },
+    "pain_in_anal_region": {
+      "canonical_primary": "pain_of_the_anus",
+      "justification": "Anorectal pain."
+    },
+    "bloody_stool": {
+      "canonical_primary": "blood_in_stool",
+      "justification": "Hematochezia ('bloody stool' vs 'blood in stool')."
+    },
+    "irritation_in_anus": {
+      "canonical_primary": "itching_of_the_anus",
+      "justification": "Pruritus ani / anal irritation."
+    },
+    "neck_pain": {
+      "canonical_primary": "neck_pain",
+      "justification": "Exact clinical term match."
+    },
+    "dizziness": {
+      "canonical_primary": "dizziness",
+      "justification": "Exact clinical term match."
+    },
+    "cramps": {
+      "canonical_primary": "cramps_and_spasms",
+      "justification": "Muscle/abdominal cramping."
+    },
+    "swollen_legs": {
+      "canonical_primary": "leg_swelling",
+      "justification": "Lower extremity edema."
+    },
+    "excessive_hunger": {
+      "canonical_primary": "excessive_appetite",
+      "justification": "Polyphagia ('excessive hunger' vs 'excessive appetite')."
+    },
+    "slurred_speech": {
+      "canonical_primary": "slurring_words",
+      "justification": "Dysarthria ('slurred speech' vs 'slurring words')."
+    },
+    "knee_pain": {
+      "canonical_primary": "knee_pain",
+      "justification": "Exact clinical term match."
+    },
+    "hip_joint_pain": {
+      "canonical_primary": "hip_pain",
+      "justification": "Hip arthralgia."
+    },
+    "muscle_weakness": {
+      "canonical_primary": "muscle_weakness",
+      "justification": "Exact clinical term match."
+    },
+    "stiff_neck": {
+      "canonical_primary": "neck_stiffness_or_tightness",
+      "justification": "Cervical stiffness."
+    },
+    "swelling_joints": {
+      "canonical_primary": "joint_swelling",
+      "justification": "Articular effusion/swelling."
+    },
+    "movement_stiffness": {
+      "canonical_primary": "problems_with_movement",
+      "justification": "Motor stiffness / movement impairment."
+    },
+    "depression": {
+      "canonical_primary": "depression",
+      "justification": "Exact clinical term match."
+    },
+    "muscle_pain": {
+      "canonical_primary": "muscle_pain",
+      "justification": "Exact clinical term match (myalgia)."
+    },
+    "watering_from_eyes": {
+      "canonical_primary": "lacrimation",
+      "justification": "Epiphora / tearing ('watering from eyes' vs 'lacrimation')."
+    },
+    "increased_appetite": {
+      "canonical_primary": "excessive_appetite",
+      "justification": "Increased appetite / polyphagia."
+    },
+    "blood_in_sputum": {
+      "canonical_primary": "hemoptysis",
+      "justification": "Expectoration of blood ('blood in sputum' vs 'hemoptysis')."
+    },
+    "palpitations": {
+      "canonical_primary": "palpitations",
+      "justification": "Exact clinical term match."
+    },
+    "pus_filled_pimples": {
+      "canonical_primary": "acne_or_pimples",
+      "justification": "Pustular acne lesions."
+    },
+    "skin_peeling": {
+      "canonical_primary": "skin_dryness_peeling_scaliness_or_roughness",
+      "justification": "Desquamation / skin peeling."
+    }
+  },
+  "disease_to_specialization_mapping": {
+    "common cold": "General Physician",
+    "hypoglycemia": "General Physician",
+    "sepsis": "General Physician",
+    "drug reaction": "General Physician",
+    "allergy": "General Physician",
+    "heart attack": "Cardiologist",
+    "heart failure": "Cardiologist",
+    "angina": "Cardiologist",
+    "hypertensive heart disease": "Cardiologist",
+    "ischemic heart disease": "Cardiologist",
+    "asthma": "Pulmonologist",
+    "pneumonia": "Pulmonologist",
+    "acute bronchitis": "Pulmonologist",
+    "chronic obstructive pulmonary disease (copd)": "Pulmonologist",
+    "pulmonary embolism": "Pulmonologist",
+    "multiple sclerosis": "Neurologist",
+    "concussion": "Neurologist",
+    "peripheral nerve disorder": "Neurologist",
+    "brachial neuritis": "Neurologist",
+    "carpal tunnel syndrome": "Neurologist",
+    "eczema": "Dermatologist",
+    "psoriasis": "Dermatologist",
+    "contact dermatitis": "Dermatologist",
+    "pyogenic skin infection": "Dermatologist",
+    "seborrheic dermatitis": "Dermatologist",
+    "infectious gastroenteritis": "Gastroenterologist",
+    "noninfectious gastroenteritis": "Gastroenterologist",
+    "esophagitis": "Gastroenterologist",
+    "diverticulitis": "Gastroenterologist",
+    "cholecystitis": "Gastroenterologist",
+    "spondylosis": "Orthopedist",
+    "osteoarthritis": "Orthopedist",
+    "herniated disk": "Orthopedist",
+    "spinal stenosis": "Orthopedist",
+    "gout": "Orthopedist",
+    "strep throat": "ENT Specialist",
+    "acute sinusitis": "ENT Specialist",
+    "otitis media": "ENT Specialist",
+    "seasonal allergies (hay fever)": "ENT Specialist",
+    "nose disorder": "ENT Specialist",
+    "conjunctivitis": "Ophthalmologist",
+    "conjunctivitis due to allergy": "Ophthalmologist",
+    "macular degeneration": "Ophthalmologist",
+    "cornea infection": "Ophthalmologist",
+    "blepharitis": "Ophthalmologist",
+    "anxiety": "Psychiatrist",
+    "depression": "Psychiatrist",
+    "panic disorder": "Psychiatrist",
+    "schizophrenia": "Psychiatrist",
+    "psychotic disorder": "Psychiatrist",
+    "vaginitis": "Gynecologist",
+    "pelvic inflammatory disease": "Gynecologist",
+    "vulvodynia": "Gynecologist",
+    "hyperemesis gravidarum": "Gynecologist",
+    "idiopathic painful menstruation": "Gynecologist",
+    "acute bronchiolitis": "Pediatrician",
+    "croup": "Pediatrician",
+    "diaper rash": "Pediatrician",
+    "developmental disability": "Pediatrician",
+    "ear drum damage": "Pediatrician"
+  }
+}

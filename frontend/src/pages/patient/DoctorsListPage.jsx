@@ -1,37 +1,83 @@
-import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { BadgeCheck, MapPin, Search, Star } from "lucide-react";
+import { getSpecializations, searchDoctors } from "../../api/doctorsApi.js";
 import { Badge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent } from "../../components/ui/Card.jsx";
-import { EmptyState, PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { EmptyState, ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { MOCK_DOCTORS, MOCK_SPECIALIZATIONS } from "../../mocks/mockDoctors.js";
 
 export default function DoctorsListPage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [selectedSpec, setSelectedSpec] = useState("All");
+  const [searchParams] = useSearchParams();
+  const { isPreviewMode } = useAuth();
 
-  const verifiedDoctors = useMemo(
-    () =>
-      MOCK_DOCTORS.filter((doc) => doc.verificationStatus === "VERIFIED").filter((doc) => {
-        const matchesSpec = selectedSpec === "All" || doc.specialization === selectedSpec;
-        const q = query.trim().toLowerCase();
-        const matchesQuery =
-          !q ||
-          doc.name.toLowerCase().includes(q) ||
-          doc.specialization.toLowerCase().includes(q) ||
-          doc.hospital.toLowerCase().includes(q);
-        return matchesSpec && matchesQuery;
-      }),
-    [query, selectedSpec]
-  );
+  const [query, setQuery] = useState("");
+  const [selectedSpec, setSelectedSpec] = useState(() => searchParams.get("specialization") || "All");
+
+  const [liveSpecs, setLiveSpecs] = useState([]);
+  const [liveDoctors, setLiveDoctors] = useState([]);
+  const [loading, setLoading] = useState(!isPreviewMode);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const paramSpec = searchParams.get("specialization");
+    if (paramSpec) setSelectedSpec(paramSpec);
+  }, [searchParams]);
+
+  const fetchLive = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [specsRes, docsRes] = await Promise.all([
+        liveSpecs.length ? Promise.resolve({ specializations: liveSpecs }) : getSpecializations(),
+        searchDoctors({ specialization: selectedSpec, search: query }),
+      ]);
+      if (Array.isArray(specsRes.specializations)) {
+        setLiveSpecs(specsRes.specializations);
+      }
+      setLiveDoctors(docsRes.doctors || []);
+    } catch (err) {
+      setError(err.message || "Unable to load doctors directory.");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedSpec, query, liveSpecs.length]);
+
+  useEffect(() => {
+    if (isPreviewMode) {
+      setLoading(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetchLive();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [isPreviewMode, fetchLive]);
+
+  const specializations = isPreviewMode ? MOCK_SPECIALIZATIONS : liveSpecs;
+
+  const verifiedDoctors = useMemo(() => {
+    if (!isPreviewMode) return liveDoctors;
+    return MOCK_DOCTORS.filter((doc) => doc.verificationStatus === "VERIFIED").filter((doc) => {
+      const matchesSpec = selectedSpec === "All" || doc.specialization === selectedSpec;
+      const q = query.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        doc.name.toLowerCase().includes(q) ||
+        doc.specialization.toLowerCase().includes(q) ||
+        doc.hospital.toLowerCase().includes(q);
+      return matchesSpec && matchesQuery;
+    });
+  }, [isPreviewMode, liveDoctors, query, selectedSpec]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Find Verified Specialists"
-        subtitle="Search doctors by specialization, hospital, or name before booking your consultation."
+        subtitle="Search admin-verified doctors by specialization, hospital, or name before booking your consultation."
       />
 
       <Card className="p-4">
@@ -42,7 +88,7 @@ export default function DoctorsListPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by doctor name, specialization, or clinic..."
+              placeholder="Search by doctor name, specialization, hospital, or city..."
               className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-teal-500 focus:outline-none"
             />
           </div>
@@ -52,8 +98,8 @@ export default function DoctorsListPage() {
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
           >
             <option value="All">All Specializations</option>
-            {MOCK_SPECIALIZATIONS.map((s) => (
-              <option key={s.id} value={s.name}>
+            {specializations.map((s) => (
+              <option key={s.id || s._id || s.name} value={s.name}>
                 {s.name}
               </option>
             ))}
@@ -61,10 +107,14 @@ export default function DoctorsListPage() {
         </div>
       </Card>
 
-      {verifiedDoctors.length === 0 ? (
+      {!isPreviewMode && error ? (
+        <ErrorState title="Could not load verified doctors" message={error} onRetry={fetchLive} />
+      ) : loading ? (
+        <Card className="p-8 text-center text-sm text-slate-500">Searching verified specialists...</Card>
+      ) : verifiedDoctors.length === 0 ? (
         <EmptyState
           title="No matching verified doctors"
-          description="Try clearing your search query or selecting General Physician."
+          description="Try clearing your search query or switching to All Specializations / General Physician."
           actionLabel="Reset Filters"
           onAction={() => {
             setQuery("");
@@ -103,7 +153,7 @@ export default function DoctorsListPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {doc.languages.map((lang) => (
+                  {(doc.languages || []).map((lang) => (
                     <Badge key={lang} tone="slate">{lang}</Badge>
                   ))}
                 </div>

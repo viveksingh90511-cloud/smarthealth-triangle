@@ -1,142 +1,146 @@
 # Smart Health Triage — REST API Documentation
 
 **API Version:** `v1`  
-**Current Implementation Status:** **Phase 1** (Health checks active; Phase 2–9 domain endpoints return `501 Not Implemented` on Backend and `503 Service Unavailable` on ML `/predict` until their respective phases are completed).
+**Implementation Status:** **Completed & Verified (Phases 1–14)** across Node/Express (`http://localhost:5000/api`) and Python FastAPI (`http://localhost:8000`).
 
 ---
 
 ## Base URLs
 
-| Service | Local Dev URL | Purpose |
+| Service | Local URL | Purpose |
 | :--- | :--- | :--- |
-| **Backend API (`Express`)** | `http://localhost:5000/api` | Auth, Triage Orchestration, Safety Engine, Doctors, Appointments, Admin |
-| **ML & OCR Service (`FastAPI`)** | `http://localhost:8000/api/v1` | Symptom Vectorization, ML Prediction, EasyOCR Extraction (internal only; Swagger UI at `/docs`) |
+| **Backend API (`Express`)** | `http://localhost:5000/api` | Auth, RBAC, Safety Engine, Multi-Turn Triage, Triage Decision Engine, Doctors, Conflict-Locked Appointments, OCR Persistence, Admin |
+| **ML & OCR Service (`FastAPI`)** | `http://localhost:8000` (and `/api/v1/*`) | Symptom Canonicalization, Calibrated `BernoulliNB_alpha0.1` Top-K Predictions, Uncertainty/OOD Scoring, Explainability, OpenCV + `pypdf`/EasyOCR Extraction |
 
-> **Security Rule:** The React frontend must **never** call the Gemini API or ML service directly using secret credentials. All client calls pass through `backend/`.
-
----
-
-## Authentication & Role Legend
-
-- **Public**: No token required.
-- **Auth Required**: Header `Authorization: Bearer <JWT>` required (Phase 2+).
-- **Roles**: `PATIENT`, `DOCTOR`, `ADMIN` (enforced via backend RBAC middleware).
+> **Security Rule:** The React frontend communicates exclusively with `backend/` (`VITE_API_BASE_URL` or `/api` proxy). MongoDB credentials, JWT secrets, and `GEMINI_API_KEY` remain server-side only.
 
 ---
 
 ## 1. System & Health Module
 
-### `GET /api/health` *(Phase 1 — Implemented)*
-- **Auth / Role**: Public
-- **Description**: Verifies Express API liveness and checks connectivity to MongoDB and the FastAPI ML service.
-- **Response (`200 OK`)**:
-```json
-{
-  "status": "ok",
-  "service": "smart-health-triage-backend",
-  "phase": 1,
-  "timestamp": "2026-11-21T18:00:00.000Z",
-  "dependencies": {
-    "database": { "status": "not_configured_phase_1" },
-    "ml_service": { "status": "healthy", "url": "http://localhost:8000", "model_loaded": false }
-  }
-}
-```
+### `GET /api/health`
+- **Auth / Role:** Public
+- **Response (`200 OK`):** Reports Express status, live MongoDB connection state (`dependencies.database.status`), and live FastAPI ML/OCR readiness (`dependencies.ml_service.model_loaded`, `model_version`, `ocr_ready`, `ocr_engine`).
 
 ---
 
-## 2. Authentication & Verification Module *(Implemented — MongoDB + JWT + Email/SMS OTP)*
+## 2. Authentication & Account Verification (`/api/auth/*`)
 
 | Method | Endpoint | Auth / Role | Validation & Behavior |
 | :---: | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public (Rate-limited) | Validates `name`, `email`, E.164 `phone` (`+...`), strong `password`, `confirmPassword`, `acceptTerms: true`, `role` (`PATIENT`/`DOCTOR` only; `ADMIN` returns `403`). Rejects duplicate email & duplicate verified phone (`409`). Stores bcrypt hash & hashed 6-digit email OTP (`201`). |
-| `POST` | `/api/auth/send-email-otp` | Public (Rate-limited + 60s cooldown) | Re-issues a single-use 6-digit email verification OTP (`5 min` expiry), invalidating prior unused codes (`200`). |
-| `POST` | `/api/auth/verify-email-otp` | Public (Rate-limited, max 5 attempts) | Verifies `{ email, otp }` using constant-time HMAC hash check. Sets `emailVerified: true` (`200`). Account stays `PENDING_VERIFICATION` until phone is also verified. |
-| `POST` | `/api/auth/send-phone-otp` | Public (Rate-limited + 60s cooldown) | Requires `emailVerified: true` (`403` otherwise). Dispatches 6-digit SMS OTP via configured MSG91 or Twilio provider (`503` in production if unconfigured; clearly labelled dev mode in development). |
-| `POST` | `/api/auth/verify-phone-otp` | Public (Rate-limited, max 5 attempts) | Verifies `{ email, otp }`, sets `phoneVerified: true` and `accountStatus: "ACTIVE"` (`200`). Enforces unique verified phone (`409`). |
-| `POST` | `/api/auth/login` | Public (Rate-limited + 5-fail lockout) | Compares bcrypt hash, requires `emailVerified && phoneVerified && ACTIVE` (`403` with `EMAIL_NOT_VERIFIED` or `PHONE_NOT_VERIFIED` otherwise). Returns JWT `accessToken` + sets HttpOnly `sht_refresh_token` cookie (`7d` or `30d` when `rememberMe: true`). |
-| `POST` | `/api/auth/refresh` | HttpOnly Refresh Cookie | Rotates refresh token in MongoDB and issues a new `accessToken`. Detects replay of revoked refresh tokens and revokes the entire token family (`401`). |
-| `POST` | `/api/auth/logout` | HttpOnly Refresh Cookie | Revokes current refresh token in MongoDB and clears cookie (`200`). |
-| `POST` | `/api/auth/forgot-password` | Public (Rate-limited) | Always returns a generic `200` message (never reveals whether email is registered). Sends 6-digit `PASSWORD_RESET` OTP if account exists. |
-| `POST` | `/api/auth/verify-reset-otp` | Public (Rate-limited, max 5 attempts) | Verifies single-use reset OTP and issues a short-lived `resetToken` (`200`). |
-| `POST` | `/api/auth/reset-password` | Public (`resetToken` required) | Consumes `resetToken`, hashes `newPassword` via bcrypt, increments `tokenVersion`, revokes all user refresh tokens, and clears cookie (`200`). |
-| `GET` | `/api/auth/me` | Bearer Access JWT (Any active role) | Returns sanitized authenticated user profile (never exposes password/OTP hashes). |
-| `GET` | `/api/auth/roles/:role` | Bearer Access JWT + RBAC (`patient` / `doctor` / `admin`) | Verifies role-based access control enforcement (`200` for matching role, `403` otherwise). |
+| `POST` | `/api/auth/register` | Public (Rate-limited) | Validates `name`, Gmail, E.164 `phone`, strong `password`, `acceptTerms: true`, `role` (`PATIENT`/`DOCTOR`; `ADMIN` -> `403`). Auto-creates `PatientProfile` or `PENDING` `DoctorProfile`. Stores bcrypt hash & HMAC OTP (`201`). |
+| `POST` | `/api/auth/send-email-otp` | Public (`60s` cooldown) | Issues fresh 6-digit single-use Email OTP (`5 min` TTL). |
+| `POST` | `/api/auth/verify-email-otp` | Public (Max `5` attempts) | Verifies `{ email, otp }`, sets `emailVerified: true`. |
+| `POST` | `/api/auth/send-phone-otp` | Public (`60s` cooldown) | Requires `emailVerified: true`; sends 6-digit SMS OTP (`503` in production if SMS credentials missing). |
+| `POST` | `/api/auth/verify-phone-otp` | Public (Max `5` attempts) | Verifies `{ email, otp }`, sets `phoneVerified: true` & `accountStatus: "ACTIVE"`. |
+| `POST` | `/api/auth/login` | Public (5-fail lockout) | Requires verified email + phone & active status (`403` otherwise). Returns JWT `accessToken` + HttpOnly `sht_refresh_token` cookie (`7d` or `30d`). |
+| `POST` | `/api/auth/refresh` | HttpOnly Cookie | Rotates refresh token; replay detection revokes entire token family (`401`). |
+| `POST` | `/api/auth/logout` | HttpOnly Cookie | Revokes refresh token and clears cookie (`200`). |
+| `POST` | `/api/auth/forgot-password` | Public (Rate-limited) | Generic `200` response; issues password-reset OTP if account exists. |
+| `POST` | `/api/auth/verify-reset-otp` | Public | Verifies reset OTP and returns short-lived `resetToken`. |
+| `POST` | `/api/auth/reset-password` | Public (`resetToken`) | Updates bcrypt password, increments `tokenVersion`, revokes refresh tokens. |
+| `GET` | `/api/auth/me` | Bearer JWT | Returns sanitized user record (`200`). |
+| `GET` | `/api/auth/roles/:role` | Bearer JWT + RBAC | Verifies role enforcement (`200` / `403`). |
 
 ---
 
-## 3. Multi-Turn Triage & Safety Module *(Phases 3, 4 & 6 — Planned)*
+## 3. Patient Profile & Preferences (`/api/users/*`)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
-| `POST` | `/api/triage/sessions` | `PATIENT` | Start a new multi-turn triage session with chief complaint & preferred language (`en` / `hi-en`). |
-| `POST` | `/api/triage/sessions/:id/messages` | `PATIENT` (Owner) | Submit patient reply; runs Emergency Safety Engine -> LLM extraction -> next targeted question or final decision. |
-| `GET` | `/api/triage/sessions` | `PATIENT` (Owner) | List patient's past triage sessions. |
-| `GET` | `/api/triage/sessions/:id` | `PATIENT` (Owner) / Authorized `DOCTOR` | Fetch full transcript, structured symptom record, triage result, and structured Doctor Summary. |
-
-**Urgency Enum**: `SELF_CARE` | `ROUTINE` | `URGENT` | `EMERGENCY`
+| `GET` | `/api/users/me/profile` | Bearer JWT | Returns user and `PatientProfile` (auto-initializing for `PATIENT` if absent). |
+| `PUT` | `/api/users/me/profile` | Bearer JWT | Updates demographics (`age`, `gender`, `bloodGroup`, `city`), `allergies`, `chronicConditions`, and `emergencyContact`. |
+| `PUT` | `/api/users/me/settings` | Bearer JWT | Updates `preferredLanguage` (`en` / `hi-en`), `emailAlerts`, and `shareSummaryWithDoctors`. |
 
 ---
 
-## 4. Doctors & Appointments Module *(Phases 7 & 8 — Planned)*
+## 4. Multi-Turn Triage, Safety & ML Module (`/api/triage/*`)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
-| `GET` | `/api/doctors` | Public / Auth | Search verified doctors by `?specialization=`, `?search=`, `?language=`. |
-| `GET` | `/api/doctors/:id` | Public / Auth | Retrieve verified doctor profile and published weekly availability. |
-| `PUT` | `/api/doctors/me/availability` | `DOCTOR` | Update weekly schedule slots and blocked dates. |
-| `GET` | `/api/doctors/:id/slots?date=YYYY-MM-DD` | Auth | Compute available non-conflicting slots for a date. |
-| `POST` | `/api/appointments` | `PATIENT` | Book a conflict-checked appointment slot (optionally attach `triageSessionId`). |
-| `GET` | `/api/appointments` | `PATIENT` / `DOCTOR` / `ADMIN` | Scoped appointment list based on caller role. |
-| `PATCH` | `/api/appointments/:id/reschedule` | `PATIENT` (Owner) | Reschedule appointment according to policy rules. |
-| `PATCH` | `/api/appointments/:id/cancel` | `PATIENT` / `DOCTOR` / `ADMIN` | Cancel appointment and release slot. |
-| `PATCH` | `/api/appointments/:id/status` | `DOCTOR` (Assigned) | Update clinical status (`CONFIRMED`, `COMPLETED`, `NO_SHOW`). |
-| `POST` | `/api/appointments/:id/notes` | `DOCTOR` (Assigned) | Save consultation notes & AI summary verification status. |
+| `POST` | `/api/triage/sessions` | `PATIENT` | Creates `TriageSession` with `{ language, chiefComplaint? }`. Runs Safety Engine + optional Gemini extractor + state transition (`201`). |
+| `POST` | `/api/triage/sessions/:id/messages` | `PATIENT` (Owner) | Runs Independent Emergency Safety Engine first; rejects non-answers like `"Hello"` in `EMERGENCY_SCREENING`; collects duration, severity, associated symptoms, history & meds; invokes FastAPI `/predict` and Decision Engine upon completion or escalation (`200`). |
+| `POST` | `/api/triage/sessions/:id/complete` | `PATIENT` (Owner) | Finalizes active session and persists `TriageResult` (`200`). |
+| `GET` | `/api/triage/sessions` | `PATIENT` | Lists the patient's triage sessions with populated `resultId`. |
+| `GET` | `/api/triage/sessions/:id` | `PATIENT` (Owner) / Assigned `DOCTOR` / `ADMIN` | Returns full transcript, structured intake state, `TriageResult`, and patient `MedicalDocument` records. |
+| `GET` | `/api/triage/results/:id` | `PATIENT` (Owner) / Assigned `DOCTOR` / `ADMIN` | Fetches `TriageResult` by `resultId` OR `sessionId` (`finalUrgency`, `recommendedSpecialization`, `possibleConditions`, `mlPredictions`, `emergencyRules`, `llmAssessment`, `aiSummary`). |
+| `PATCH` | `/api/triage/results/:id/verify-summary` | `DOCTOR` (Assigned) | Saves `doctorVerified` flag and optional `clinicianEditedSummary` (`200`). |
+| `GET` | `/api/triage/ml/info` | Bearer JWT | Proxies FastAPI `/model-info` metadata. |
+| `GET` | `/api/triage/ml/metrics` | Bearer JWT | Proxies FastAPI `/metrics` evaluation metrics. |
 
 ---
 
-## 5. Medical Reports & OCR Module *(Phase 9 — Planned)*
+## 5. Doctors & Conflict-Locked Appointments (`/api/doctors/*`, `/api/appointments/*`)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
-| `POST` | `/api/reports/upload` | `PATIENT` | Multipart file upload (PDF/PNG/JPG, size-limited); invokes EasyOCR pipeline. |
-| `PATCH` | `/api/reports/:id/verify` | `PATIENT` (Owner) | Save patient-verified/edited OCR text (OCR is never auto-trusted as confirmed clinical data). |
-| `GET` | `/api/reports` | `PATIENT` (Owner) / Authorized `DOCTOR` | List authorized medical documents. |
+| `GET` | `/api/doctors/specializations` | Public | Lists active specializations with verified doctor counts. |
+| `GET` | `/api/doctors` | Public | Searches **VERIFIED** active doctors by `?specialization=`, `?search=`, `?language=`, `?city=`. Never returns `PENDING` or `REJECTED` doctors. |
+| `GET` | `/api/doctors/:id` | Public | Retrieves doctor profile and published weekly schedule. |
+| `GET` | `/api/doctors/:id/slots?date=YYYY-MM-DD` | Bearer JWT | Returns per-slot availability (`available`, `reason: "BOOKED" \| "PAST" \| null`) and blocked-date check. |
+| `GET` | `/api/doctors/me/profile` | `DOCTOR` | Fetches authenticated doctor's profile. |
+| `PUT` | `/api/doctors/me/profile` | `DOCTOR` | Updates specialization, qualification, registration number, hospital, city, consultation fee, bio, languages. |
+| `GET` | `/api/doctors/me/availability` | `DOCTOR` | Fetches or initializes `DoctorAvailability` (`weeklySchedule`, `blockedDates`). |
+| `PUT` | `/api/doctors/me/availability` | `DOCTOR` | Persists weekly clinic schedule and blocked dates. |
+| `POST` | `/api/appointments` | `PATIENT` | Books conflict-checked slot (`400` on past/unavailable slots, `409` on duplicate doctor or patient time overlap via MongoDB partial unique index + query check). |
+| `GET` | `/api/appointments` | Bearer JWT | Role-scoped appointments list (`?status=`). |
+| `GET` | `/api/appointments/dashboard-summary` | Bearer JWT | Role-specific summary metrics, charts, and queues for Patient / Doctor dashboards. |
+| `PATCH` | `/api/appointments/:id/reschedule` | `PATIENT` (Owner) | Validates new future slot availability and reschedules (`409` on conflict). |
+| `PATCH` | `/api/appointments/:id/cancel` | `PATIENT` / `DOCTOR` / `ADMIN` | Cancels appointment and releases unique active slot lock. |
+| `PATCH` | `/api/appointments/:id/status` | Assigned `DOCTOR` / `ADMIN` | Updates appointment status (`CONFIRMED`, `COMPLETED`, `NO_SHOW`, `CANCELLED`). |
+| `GET` | `/api/appointments/notes` | `PATIENT` / `DOCTOR` | Lists role-scoped consultation notes. |
+| `POST` | `/api/appointments/:id/notes` | Assigned `DOCTOR` | Records clinical findings & follow-up plan; can simultaneously mark linked `TriageResult.aiSummary.doctorVerified = true` (`201`). |
 
 ---
 
-## 6. Admin Management Module *(Phases 2, 7 & 10 — Planned)*
+## 6. Medical Reports & OCR (`/api/reports/*`)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
-| `GET` | `/api/admin/stats` | `ADMIN` | Platform counts, urgency breakdown, appointment metrics. |
-| `GET` | `/api/admin/users` | `ADMIN` | Search & paginate registered users. |
-| `PATCH` | `/api/admin/doctors/:id/verify` | `ADMIN` | Approve or reject pending doctor verification profiles. |
-| `CRUD` | `/api/admin/specializations` | `ADMIN` | Manage medical specializations and prototype symptom mappings. |
+| `POST` | `/api/reports/upload` | `PATIENT` | Accepts multipart `file` (`application/pdf`, `image/png`, `image/jpeg`, `<= 5 MB`) via `multer`; forwards buffer to FastAPI `/ocr/extract`; stores metadata, `rawOcrText`, `ocrEngine`, `structuredFields`, and `warnings` with status `PENDING_VERIFICATION` (`201`). |
+| `GET` | `/api/reports` | `PATIENT` / Assigned `DOCTOR` | Lists uploaded medical documents (`?patientId=` for authorized doctors). |
+| `PATCH` | `/api/reports/:id/verify` | `PATIENT` (Owner) | Saves patient-edited `verifiedText` (and optional `structuredFields`) and promotes `verificationStatus` to `VERIFIED_BY_PATIENT` (`200`). |
+| `DELETE` | `/api/reports/:id` | `PATIENT` (Owner) | Deletes document record and uploaded file from disk (`200`). |
 
 ---
 
-## 7. Python ML & OCR Microservice (`http://localhost:8000/api/v1`)
+## 7. Admin Management (`/api/admin/*` — `ADMIN` Role Required)
 
-### `GET /api/v1/health` *(Phase 1 — Implemented)*
-Returns service readiness, model training status (`model_loaded: false` in Phase 1), and OCR readiness.
-
-### `POST /api/v1/predict` *(Phase 1 Contract Stub -> Live in Phase 5)*
-- **Request Body**: `{ "symptoms": ["chest_pain", "breathlessness"], "top_k": 3 }`
-- **Phase 1 Response (`503 Service Unavailable`)**: Explicitly indicates that no dataset-trained model artifact is loaded yet (scheduled for Phase 5).
-- **Phase 5 Response (`200 OK`)**: Ranked predicted conditions, model version/algorithm metadata, raw classifier scores (explicitly labelled as uncalibrated prototype scores), and documented dataset limitations.
-
-### `POST /api/v1/ocr/extract` *(Phase 9 — Planned)*
-Accepts preprocessed medical document image/file from Backend only and returns raw EasyOCR text segments + confidence scores for patient verification.
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| `GET` | `/api/admin/stats` | Live counts (`usersCount`, `pendingDoctorsCount`, `verifiedDoctorsCount`, `specializationsCount`, `totalSessions`, `emergencyEscalations`, `appointmentsCount`), urgency pie distribution, and 7-day volume series. |
+| `GET` | `/api/admin/users` | Lists users filtered by `?search=` and `?role=`. |
+| `PATCH` | `/api/admin/users/:id/status` | Sets `accountStatus` (`ACTIVE` / `SUSPENDED`; blocks self-suspension). |
+| `GET` | `/api/admin/doctors` | Lists all `DoctorProfile` documents (`PENDING`, `VERIFIED`, `REJECTED`). |
+| `PATCH` | `/api/admin/doctors/:id/verify` | Approves or rejects a doctor profile (`VERIFIED` / `REJECTED` / `PENDING`). |
+| `GET` | `/api/admin/appointments` | Audits all appointments across the platform (`?status=`). |
+| `GET` | `/api/admin/specializations` | Lists all specializations with doctor counts. |
+| `POST` | `/api/admin/specializations` | Creates a new medical specialization (`201`). |
+| `DELETE` | `/api/admin/specializations/:id` | Removes an unused specialization (`409` if doctors are assigned). |
 
 ---
 
-## 8. Standard Error Format
+## 8. Python FastAPI ML & OCR Microservice (`http://localhost:8000`)
+
+*(All routes accept both root `/path` and `/api/v1/path`)*
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| `GET` | `/health` | Returns `model_loaded`, `model_name`, `model_version`, `ocr_ready`, `ocr_engine`, `phase_status`. |
+| `GET` | `/model-info` | Returns champion model details, 60 classes, 179 canonical symptoms, specialization mapping, and limitations. |
+| `GET` | `/metrics` | Returns test/val accuracy, macro-F1, ECE, log-loss, specialist accuracy, and comparative benchmark results. |
+| `POST` | `/predict` | Accepts `{ "symptoms": [...], "top_k": 5 }`; returns calibrated probabilities, Shannon entropy uncertainty tier, top local log-odds contributing features, `insufficient_information` / `ood_detected` flags, and specialist/alternative recommendations (`200`, or `503` if model unloaded). |
+| `POST` | `/explain` | Returns per-class local log-odds symptom attributions, global permutation feature importance top items, and OOD joint log-likelihood score (`200`). |
+| `POST` | `/ocr/extract` | Accepts multipart `file` (`PDF`/`PNG`/`JPG`, `<= 5 MB`), runs `pypdf` extraction for digital PDFs or OpenCV grayscale/CLAHE/adaptive-threshold preprocessing + EasyOCR for images, parses biomarkers/medications/dates, and sets `ocr_available=false` with warnings if EasyOCR runtime is unavailable. |
+
+---
+
+## 9. Standard JSON Error Contract
 
 ```json
 {
   "error": "Human-readable error summary",
-  "code": "VALIDATION_ERROR | UNAUTHORIZED | FORBIDDEN | NOT_FOUND | NOT_IMPLEMENTED | CONFLICT",
+  "code": "VALIDATION_ERROR | UNAUTHORIZED | FORBIDDEN | NOT_FOUND | SLOT_CONFLICT | CONFLICT | FILE_TOO_LARGE",
   "details": []
 }
 ```

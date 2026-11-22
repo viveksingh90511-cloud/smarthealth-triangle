@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Activity, ShieldCheck, Stethoscope, Users } from "lucide-react";
 import {
@@ -13,17 +13,71 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { getAdminStats } from "../../api/adminApi.js";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
 import StatCard from "../../components/ui/StatCard.jsx";
-import { PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { MOCK_URGENCY_DISTRIBUTION, MOCK_WEEKLY_TRIAGE_CHART } from "../../mocks/mockAppointments.js";
 import { MOCK_DOCTORS, MOCK_SPECIALIZATIONS } from "../../mocks/mockDoctors.js";
 import { MOCK_ALL_USERS } from "../../mocks/mockUsers.js";
 
+function buildPreviewStats() {
+  return {
+    stats: {
+      usersCount: MOCK_ALL_USERS.length,
+      pendingDoctorsCount: MOCK_DOCTORS.filter((d) => d.verificationStatus === "PENDING").length,
+      verifiedDoctorsCount: MOCK_DOCTORS.filter((d) => d.verificationStatus === "VERIFIED").length,
+      specializationsCount: MOCK_SPECIALIZATIONS.length,
+      emergencyEscalations: 11,
+      totalSessions: 42,
+      appointmentsCount: 6,
+    },
+    weeklyTriageChart: MOCK_WEEKLY_TRIAGE_CHART,
+    urgencyDistribution: MOCK_URGENCY_DISTRIBUTION,
+  };
+}
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const pendingDocs = MOCK_DOCTORS.filter((d) => d.verificationStatus === "PENDING").length;
+  const { isPreviewMode } = useAuth();
+  const [loading, setLoading] = useState(!isPreviewMode);
+  const [error, setError] = useState("");
+  const [data, setData] = useState(() => (isPreviewMode ? buildPreviewStats() : null));
+
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getAdminStats();
+      setData(res);
+    } catch (err) {
+      setError(err.message || "Unable to load admin operations dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPreviewMode) loadStats();
+    else {
+      setData(buildPreviewStats());
+      setLoading(false);
+    }
+  }, [isPreviewMode, loadStats]);
+
+  if (loading) {
+    return <Card className="p-8 text-center text-sm text-slate-500">Loading admin metrics...</Card>;
+  }
+
+  if (!isPreviewMode && error) {
+    return <ErrorState title="Could not load admin dashboard" message={error} onRetry={loadStats} />;
+  }
+
+  const stats = data?.stats || {};
+  const weeklyChart = data?.weeklyTriageChart || [];
+  const urgencyDistribution = data?.urgencyDistribution || [];
 
   return (
     <div className="space-y-6">
@@ -32,28 +86,55 @@ export default function AdminDashboard() {
         subtitle="System-wide metrics, doctor verification queue, and triage urgency distribution."
         action={
           <Button size="sm" onClick={() => navigate("/admin/doctors")}>
-            Review Pending Doctors ({pendingDocs})
+            Review Pending Doctors ({stats.pendingDoctorsCount ?? 0})
           </Button>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Registered Users" value={MOCK_ALL_USERS.length} helper="Patients, Doctors & Admins" icon={Users} accent="teal" />
-        <StatCard label="Pending Verifications" value={pendingDocs} helper="Doctor credential review" icon={ShieldCheck} accent="amber" />
-        <StatCard label="Active Specializations" value={MOCK_SPECIALIZATIONS.length} helper="With GP fallback rule" icon={Stethoscope} accent="sky" />
-        <StatCard label="Emergency Escalations" value={11} helper="Last 7 days (mock)" icon={Activity} accent="red" />
+        <StatCard
+          label="Registered Users"
+          value={stats.usersCount ?? 0}
+          helper="Patients, Doctors & Admins"
+          icon={Users}
+          accent="teal"
+        />
+        <StatCard
+          label="Pending Verifications"
+          value={stats.pendingDoctorsCount ?? 0}
+          helper={`${stats.verifiedDoctorsCount ?? 0} verified doctors`}
+          icon={ShieldCheck}
+          accent="amber"
+        />
+        <StatCard
+          label="Active Specializations"
+          value={stats.specializationsCount ?? 0}
+          helper="With GP fallback rule"
+          icon={Stethoscope}
+          accent="sky"
+        />
+        <StatCard
+          label="Emergency Escalations"
+          value={stats.emergencyEscalations ?? 0}
+          helper={`Across ${stats.totalSessions ?? 0} triage sessions`}
+          icon={Activity}
+          accent="red"
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Weekly Triage Volume & Escalations" subtitle="Daily sessions vs urgent/emergency flags (mock)" />
+          <CardHeader
+            title="Weekly Triage Volume & Escalations"
+            subtitle={isPreviewMode ? "Daily sessions vs urgent/emergency flags (mock)" : "Live 7-day MongoDB triage trends"}
+          />
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={MOCK_WEEKLY_TRIAGE_CHART}>
+                <AreaChart data={weeklyChart}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Area type="monotone" dataKey="sessions" name="Total Sessions" stroke="#0d9488" fill="#ccfbf1" />
                   <Area type="monotone" dataKey="urgent" name="Urgent" stroke="#f59e0b" fill="#fef3c7" />
@@ -71,7 +152,7 @@ export default function AdminDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={MOCK_URGENCY_DISTRIBUTION}
+                    data={urgencyDistribution}
                     dataKey="count"
                     nameKey="name"
                     cx="50%"
@@ -80,7 +161,7 @@ export default function AdminDashboard() {
                     outerRadius={78}
                     paddingAngle={3}
                   >
-                    {MOCK_URGENCY_DISTRIBUTION.map((entry) => (
+                    {urgencyDistribution.map((entry) => (
                       <Cell key={entry.name} fill={entry.fill} />
                     ))}
                   </Pie>
@@ -89,7 +170,7 @@ export default function AdminDashboard() {
               </ResponsiveContainer>
             </div>
             <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
-              {MOCK_URGENCY_DISTRIBUTION.map((d) => (
+              {urgencyDistribution.map((d) => (
                 <span key={d.name} className="flex items-center gap-1.5 text-slate-600">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.fill }} />
                   {d.name} ({d.count})

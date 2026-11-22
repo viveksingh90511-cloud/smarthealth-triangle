@@ -1,4 +1,4 @@
-"""Smart Health Triage FastAPI Microservice — Phase 1 Skeleton."""
+"""Smart Health Triage FastAPI ML & OCR Microservice."""
 
 import os
 from contextlib import asynccontextmanager
@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import health, predict
+from app.routers import health, ocr, predict
 from app.services.model_registry import model_registry
 
 
@@ -19,10 +19,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Smart Health Triage ML & OCR Service",
     description=(
-        "Python FastAPI microservice for symptom vectorization, Random Forest / Decision Tree "
-        "classification (Phase 5), and EasyOCR medical document extraction (Phase 9)."
+        "Python FastAPI microservice for symptom canonicalization, calibrated 60-disease ML prediction, "
+        "local/global explainability, OOD detection, and OpenCV + EasyOCR medical document extraction."
     ),
-    version="1.0.0-phase1",
+    version="2.1.0",
     lifespan=lifespan,
 )
 
@@ -39,13 +39,17 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(predict.router)
+app.include_router(ocr.router)
 
 
 @app.get("/", tags=["Root"])
 def root() -> dict:
     return {
         "service": "smart-health-triage-ml",
-        "phase": 1,
+        "version": "2.1.0",
         "docs": "/docs",
         "health": "/api/v1/health",
+        "predict": "/api/v1/predict",
+        "explain": "/api/v1/explain",
+        "ocr": "/api/v1/ocr/extract",
     }

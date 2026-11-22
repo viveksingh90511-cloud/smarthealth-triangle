@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Languages, ShieldAlert } from "lucide-react";
+import { createTriageSession } from "../../api/triageApi.js";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
 import { DisclaimerBanner, PageHeader } from "../../components/ui/StateFeedback.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 export default function NewTriagePage() {
@@ -22,14 +24,50 @@ export default function NewTriagePage() {
   });
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { isPreviewMode } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
 
-  const onSubmit = (data) => {
-    addToast({
-      type: "info",
-      title: "Triage Session Started (Phase 1 Preview)",
-      message: "Redirecting to multi-turn chat interface. Gemini AI connects in Phase 3.",
-    });
-    navigate("/patient/triage/chat", { state: { initialIntake: data } });
+  const onSubmit = async (data) => {
+    if (isPreviewMode) {
+      addToast({
+        type: "info",
+        title: "Triage Session Started (Phase 1 Preview)",
+        message: "Redirecting to multi-turn chat interface.",
+      });
+      navigate("/patient/triage/chat", { state: { initialIntake: data } });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const apiLang = data.language === "en" ? "en" : "hi-en";
+      const created = await createTriageSession({
+        language: apiLang,
+        chiefComplaint: data.chiefComplaint.trim(),
+      });
+      addToast({
+        type: "success",
+        title: "Live Triage Session Started",
+        message: "Connected to backend Safety Engine & conversational intake.",
+      });
+      navigate("/patient/triage/chat", {
+        state: {
+          initialIntake: {
+            session: created.session,
+            messages: created.messages || [],
+            result: created.result || null,
+          },
+        },
+      });
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "Unable to start triage session",
+        message: err.message || "Please verify the backend service is running.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -125,8 +163,8 @@ export default function NewTriagePage() {
             </label>
             {errors.consent && <p className="text-xs text-red-600">{errors.consent.message}</p>}
 
-            <Button type="submit" size="lg">
-              Begin Multi-Turn Triage Chat
+            <Button type="submit" size="lg" loading={submitting}>
+              {submitting ? "Starting Session..." : "Begin Multi-Turn Triage Chat"}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </form>

@@ -1,4 +1,21 @@
 services:
+  mongo:
+    image: mongo:7
+    container_name: smart-health-triage-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - smart-health-triage-net
+
   ml-service:
     build:
       context: ./ml-service
@@ -31,13 +48,20 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=5000
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000,http://localhost:5173}
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/smart-health-triage}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-compose-dev-access-secret-replace-before-real-deployment-64chars}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-compose-dev-refresh-secret-replace-before-real-deployment-64chars}
       - ML_SERVICE_URL=http://ml-service:8000
       - ML_TIMEOUT_MS=8000
-      - CORS_ORIGIN=http://localhost:3000
-      - MONGODB_URI=${MONGODB_URI:-}
-      - JWT_SECRET=${JWT_SECRET:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - UPLOAD_DIR=/app/uploads
+    volumes:
+      - backend_uploads:/app/uploads
     depends_on:
+      mongo:
+        condition: service_healthy
       ml-service:
         condition: service_healthy
     healthcheck:
@@ -65,6 +89,10 @@ services:
     restart: unless-stopped
     networks:
       - smart-health-triage-net
+
+volumes:
+  mongo_data:
+  backend_uploads:
 
 networks:
   smart-health-triage-net:

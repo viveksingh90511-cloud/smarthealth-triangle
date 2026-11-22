@@ -12,6 +12,12 @@ export function createApp({
   checkMlHealthFn,
   sendEmailFn,
   sendSmsFn,
+  predictSymptomsFn,
+  extractEntitiesFn,
+  generateLlmAssessmentFn,
+  getMlModelInfoFn,
+  getMlMetricsFn,
+  extractOcrFn,
   disableRateLimit = false,
 } = {}) {
   const app = express();
@@ -34,15 +40,26 @@ export function createApp({
   app.get("/", (_req, res) => {
     res.json({
       service: "smart-health-triage-backend",
-      phase: 2,
-      status: "auth_ready",
+      version: "2.1.0",
+      status: "full_stack_ready",
       health: "/api/health",
     });
   });
 
   app.use(
     "/api",
-    createApiRouter({ checkMlHealthFn, sendEmailFn, sendSmsFn, disableRateLimit })
+    createApiRouter({
+      checkMlHealthFn,
+      sendEmailFn,
+      sendSmsFn,
+      predictSymptomsFn,
+      extractEntitiesFn,
+      generateLlmAssessmentFn,
+      getMlModelInfoFn,
+      getMlMetricsFn,
+      extractOcrFn,
+      disableRateLimit,
+    })
   );
 
   app.use(notFoundHandler);

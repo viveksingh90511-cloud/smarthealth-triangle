@@ -12,6 +12,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm({
     defaultValues: { email: "", password: "", rememberMe: false },
@@ -64,6 +65,11 @@ export default function LoginPage() {
   const quickEnter = (role) => {
     loginAsPreviewRole(role);
     navigate(`/${role.toLowerCase()}/dashboard`);
+  };
+
+  const fillSeededCredentials = (email, password) => {
+    setValue("email", email, { shouldValidate: true });
+    setValue("password", password, { shouldValidate: true });
   };
 
   return (
@@ -155,20 +161,53 @@ export default function LoginPage() {
       </form>
 
       {allowPreviewMode && (
-        <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            Dev UI Preview Only (Disabled in Production)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <Button variant="outline" size="sm" onClick={() => quickEnter("PATIENT")}>
-              Patient
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => quickEnter("DOCTOR")}>
-              Doctor
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => quickEnter("ADMIN")}>
-              Admin
-            </Button>
+        <div className="mt-6 space-y-4 border-t border-slate-200 pt-4">
+          <div>
+            <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              Local Seeded Accounts (Real JWT Login)
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fillSeededCredentials("patient.demo@gmail.com", "Patient@123")}
+              >
+                Fill Patient
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fillSeededCredentials("doctor.demo@gmail.com", "Doctor@123")}
+              >
+                Fill Doctor
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fillSeededCredentials("admin.demo@gmail.com", "Admin@123")}
+              >
+                Fill Admin
+              </Button>
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              Dev UI Preview Only (Disabled in Production)
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => quickEnter("PATIENT")}>
+                Patient
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => quickEnter("DOCTOR")}>
+                Doctor
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => quickEnter("ADMIN")}>
+                Admin
+              </Button>
+            </div>
           </div>
         </div>
       )}

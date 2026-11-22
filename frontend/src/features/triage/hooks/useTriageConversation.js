@@ -1,10 +1,88 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  completeTriageSession,
+  createTriageSession,
+  getTriageSession,
+  sendTriageMessage,
+} from "../../../api/triageApi.js";
+import { useAuth } from "../../../context/AuthContext.jsx";
 import { STAGES, triageEngine } from "../engine/index.js";
 
 export const ASSISTANT_TYPING_DELAY_MS = 500;
 export const TRIAGE_STORAGE_KEY = "sht_phase1_triage_conversation_v1";
+export const LIVE_SESSION_STORAGE_KEY = "sht_active_triage_session_id";
 
-function loadInitialState(initialComplaint) {
+function formatClock(dateVal) {
+  try {
+    const dt = dateVal ? new Date(dateVal) : new Date();
+    return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+export function mapBackendSessionToUiState(session, messages = [], isLiveApi = true) {
+  if (!session) {
+    return triageEngine.createInitialState();
+  }
+  const s = session.structuredState || {};
+  const hasDuration = Boolean(s.duration && (s.duration.text || s.duration.value !== null));
+  const hasSeverity = Boolean(s.severity && typeof s.severity.value === "number");
+
+  return {
+    schemaVersion: 2,
+    engineId: isLiveApi ? "live-api" : triageEngine.info.id,
+    stage: session.stage || STAGES.INITIAL_COMPLAINT,
+    currentQuestion: session.currentQuestion || {
+      id: "chief_complaint",
+      text: "What is bothering you today?",
+      expectedAnswerType: "FREE_TEXT_COMPLAINT",
+    },
+    chiefComplaint: session.chiefComplaint || "",
+    screening: {
+      breathlessness: s.screening?.breathlessness ?? null,
+      fainting: s.screening?.fainting ?? null,
+      radiatingPain: s.screening?.radiatingPain ?? null,
+    },
+    duration: hasDuration ? s.duration : null,
+    severity: hasSeverity ? s.severity : null,
+    fever: s.fever ?? null,
+    otherSymptomsAnswered: Boolean(s.otherSymptomsAnswered),
+    awaitingOtherSymptomDetail: Boolean(s.awaitingOtherSymptomDetail),
+    medicalHistory: {
+      conditions: Array.isArray(s.medicalHistory?.conditions) ? s.medicalHistory.conditions : [],
+      denied: Array.isArray(s.medicalHistory?.denied) ? s.medicalHistory.denied : [],
+      noneReported: s.medicalHistory?.noneReported ?? null,
+    },
+    awaitingConditionDetail: Boolean(s.awaitingConditionDetail),
+    confirmedSymptoms: Array.isArray(s.confirmedSymptoms) ? s.confirmedSymptoms : [],
+    deniedSymptoms: Array.isArray(s.deniedSymptoms) ? s.deniedSymptoms : [],
+    currentMedications: Array.isArray(s.currentMedications) ? s.currentMedications : [],
+    safety: {
+      status: s.safetyStatus || "NOT_SCREENED",
+      triggeredRules: Array.isArray(s.triggeredRedFlags) ? s.triggeredRedFlags : [],
+    },
+    history: (Array.isArray(messages) ? messages : []).map((m, idx) => ({
+      id: m._id || m.id || `live-msg-${m.turnNumber || idx + 1}`,
+      sender: m.sender || "ASSISTANT",
+      text: m.text || "",
+      timestamp: formatClock(m.createdAt),
+      meta: {
+        stage: m.stage || session.stage,
+        kind: m.kind || "INFO",
+        engine: isLiveApi ? "live-api" : triageEngine.info.id,
+      },
+    })),
+    turnCount: session.turnCount || 0,
+  };
+}
+
+function loadInitialPreviewState(initialInput) {
+  const initialComplaint =
+    typeof initialInput === "string"
+      ? initialInput
+      : initialInput?.chiefComplaint || "";
+
   if (typeof initialComplaint === "string" && initialComplaint.trim()) {
     const base = triageEngine.createInitialState();
     const res = triageEngine.processPatientMessage(base, initialComplaint);
@@ -26,22 +104,48 @@ function loadInitialState(initialComplaint) {
   return triageEngine.createInitialState();
 }
 
-export function useTriageConversation(initialComplaint = "") {
-  const [state, setState] = useState(() => loadInitialState(initialComplaint));
+export function useTriageConversation(initialInput = "") {
+  const { isPreviewMode } = useAuth();
+
+  // Preview state
+  const [previewState, setPreviewState] = useState(() =>
+    isPreviewMode ? loadInitialPreviewState(initialInput) : triageEngine.createInitialState()
+  );
+
+  // Live API state
+  const [liveSession, setLiveSession] = useState(() =>
+    !isPreviewMode && initialInput && typeof initialInput === "object" && initialInput.session
+      ? initialInput.session
+      : null
+  );
+  const [liveMessages, setLiveMessages] = useState(() =>
+    !isPreviewMode && initialInput && typeof initialInput === "object" && Array.isArray(initialInput.messages)
+      ? initialInput.messages
+      : []
+  );
+  const [liveResult, setLiveResult] = useState(() =>
+    !isPreviewMode && initialInput && typeof initialInput === "object" ? initialInput.result || null : null
+  );
+  const [apiLoading, setApiLoading] = useState(
+    !isPreviewMode && !(initialInput && typeof initialInput === "object" && initialInput.session)
+  );
+  const [apiError, setApiError] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  const stateRef = useRef(state);
+  const stateRef = useRef(previewState);
   const busyRef = useRef(false);
   const timerRef = useRef(null);
+  const liveInitRef = useRef(false);
 
   useEffect(() => {
-    stateRef.current = state;
+    if (!isPreviewMode) return;
+    stateRef.current = previewState;
     try {
-      sessionStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(state));
+      sessionStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(previewState));
     } catch {
       // Ignore storage quota issues
     }
-  }, [state]);
+  }, [previewState, isPreviewMode]);
 
   useEffect(() => {
     return () => {
@@ -49,80 +153,275 @@ export function useTriageConversation(initialComplaint = "") {
     };
   }, []);
 
-  const sendMessage = useCallback((rawText) => {
-    const trimmed = typeof rawText === "string" ? rawText.trim() : "";
-    const curState = stateRef.current;
+  // Hydrate or create live Express + MongoDB triage session when authenticated
+  useEffect(() => {
+    if (isPreviewMode || liveInitRef.current) return;
+    liveInitRef.current = true;
 
-    if (!trimmed || busyRef.current || curState.stage === STAGES.EMERGENCY_ESCALATED) {
-      return false;
-    }
+    let cancelled = false;
 
-    const result = triageEngine.processPatientMessage(curState, trimmed);
-    if (result.ignored) return false;
-
-    // Emergency advisories bypass artificial typing delay so care is never delayed
-    if (result.emergency) {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
+    async function initLive() {
+      // Case 1: NewTriagePage already created the backend session and passed it via navigation state
+      if (initialInput && typeof initialInput === "object" && initialInput.session?._id) {
+        try {
+          sessionStorage.setItem(LIVE_SESSION_STORAGE_KEY, initialInput.session._id);
+        } catch {
+          // Ignore storage error
+        }
+        setApiLoading(false);
+        return;
       }
-      const escalatedState = triageEngine.appendAssistantMessages(result.state, result.replies);
-      stateRef.current = escalatedState;
-      busyRef.current = false;
-      setIsTyping(false);
-      setState(escalatedState);
-      return true;
+
+      setApiLoading(true);
+      setApiError("");
+
+      // Case 2: Intake passed without session object -> create new session with chiefComplaint
+      const intakeComplaint =
+        typeof initialInput === "string"
+          ? initialInput.trim()
+          : initialInput?.chiefComplaint?.trim() || "";
+      const intakeLang =
+        typeof initialInput === "object" && initialInput?.language === "en" ? "en" : "hi-en";
+
+      try {
+        if (intakeComplaint) {
+          const created = await createTriageSession({
+            language: intakeLang,
+            chiefComplaint: intakeComplaint,
+          });
+          if (cancelled) return;
+          setLiveSession(created.session);
+          setLiveMessages(created.messages || []);
+          setLiveResult(created.result || null);
+          try {
+            sessionStorage.setItem(LIVE_SESSION_STORAGE_KEY, created.session._id);
+          } catch {
+            // Ignore
+          }
+          setApiLoading(false);
+          return;
+        }
+
+        // Case 3: Attempt resuming saved active session
+        const savedId = sessionStorage.getItem(LIVE_SESSION_STORAGE_KEY);
+        if (savedId) {
+          try {
+            const loaded = await getTriageSession(savedId);
+            if (cancelled) return;
+            setLiveSession(loaded.session);
+            setLiveMessages(loaded.messages || []);
+            setLiveResult(loaded.result || null);
+            setApiLoading(false);
+            return;
+          } catch {
+            sessionStorage.removeItem(LIVE_SESSION_STORAGE_KEY);
+          }
+        }
+
+        // Case 4: Fresh empty session
+        const created = await createTriageSession({ language: "hi-en" });
+        if (cancelled) return;
+        setLiveSession(created.session);
+        setLiveMessages(created.messages || []);
+        setLiveResult(created.result || null);
+        try {
+          sessionStorage.setItem(LIVE_SESSION_STORAGE_KEY, created.session._id);
+        } catch {
+          // Ignore
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setApiError(err.message || "Unable to connect to triage session service.");
+        }
+      } finally {
+        if (!cancelled) setApiLoading(false);
+      }
     }
 
-    busyRef.current = true;
-    stateRef.current = result.state;
+    initLive();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPreviewMode, initialInput]);
+
+  const liveUiState = useMemo(
+    () => (isPreviewMode ? previewState : mapBackendSessionToUiState(liveSession, liveMessages, true)),
+    [isPreviewMode, previewState, liveSession, liveMessages]
+  );
+
+  const state = isPreviewMode ? previewState : liveUiState;
+
+  const sendMessage = useCallback(
+    (rawText) => {
+      const trimmed = typeof rawText === "string" ? rawText.trim() : "";
+
+      if (isPreviewMode) {
+        const curState = stateRef.current;
+        if (!trimmed || busyRef.current || curState.stage === STAGES.EMERGENCY_ESCALATED) {
+          return false;
+        }
+
+        const result = triageEngine.processPatientMessage(curState, trimmed);
+        if (result.ignored) return false;
+
+        if (result.emergency) {
+          if (timerRef.current) {
+            clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+          const escalatedState = triageEngine.appendAssistantMessages(result.state, result.replies);
+          stateRef.current = escalatedState;
+          busyRef.current = false;
+          setIsTyping(false);
+          setPreviewState(escalatedState);
+          return true;
+        }
+
+        busyRef.current = true;
+        stateRef.current = result.state;
+        setIsTyping(true);
+        setPreviewState(result.state);
+
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null;
+          setPreviewState((prev) => {
+            const updated = triageEngine.appendAssistantMessages(prev, result.replies);
+            stateRef.current = updated;
+            return updated;
+          });
+          busyRef.current = false;
+          setIsTyping(false);
+        }, ASSISTANT_TYPING_DELAY_MS);
+
+        return true;
+      }
+
+      // Live API mode
+      if (!trimmed || busyRef.current || !liveSession?._id || liveSession.stage === STAGES.EMERGENCY_ESCALATED) {
+        return false;
+      }
+
+      busyRef.current = true;
+      setIsTyping(true);
+      setApiError("");
+
+      const optimisticMsg = {
+        _id: `opt-${Date.now()}`,
+        sender: "PATIENT",
+        text: trimmed,
+        stage: liveSession.stage,
+        kind: "INFO",
+        createdAt: new Date().toISOString(),
+      };
+      setLiveMessages((prev) => [...prev, optimisticMsg]);
+
+      sendTriageMessage(liveSession._id, trimmed)
+        .then((res) => {
+          setLiveSession(res.session);
+          setLiveMessages(res.messages || []);
+          if (res.result) setLiveResult(res.result);
+        })
+        .catch((err) => {
+          setApiError(err.message || "Failed to send message.");
+          setLiveMessages((prev) => prev.filter((m) => m._id !== optimisticMsg._id));
+        })
+        .finally(() => {
+          busyRef.current = false;
+          setIsTyping(false);
+        });
+
+      return true;
+    },
+    [isPreviewMode, liveSession]
+  );
+
+  const completeEarly = useCallback(async () => {
+    if (isPreviewMode || !liveSession?._id) return null;
     setIsTyping(true);
-    setState(result.state);
-
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      setState((prev) => {
-        const updated = triageEngine.appendAssistantMessages(prev, result.replies);
-        stateRef.current = updated;
-        return updated;
-      });
-      busyRef.current = false;
+    setApiError("");
+    try {
+      const res = await completeTriageSession(liveSession._id);
+      setLiveSession(res.session);
+      if (res.result) setLiveResult(res.result);
+      return res;
+    } catch (err) {
+      setApiError(err.message || "Unable to complete triage session.");
+      return null;
+    } finally {
       setIsTyping(false);
-    }, ASSISTANT_TYPING_DELAY_MS);
+    }
+  }, [isPreviewMode, liveSession]);
 
-    return true;
-  }, []);
-
-  const restart = useCallback(() => {
+  const restart = useCallback(async () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
     busyRef.current = false;
     setIsTyping(false);
-    try {
-      sessionStorage.removeItem(TRIAGE_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
+
+    if (isPreviewMode) {
+      try {
+        sessionStorage.removeItem(TRIAGE_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      const fresh = triageEngine.createInitialState();
+      stateRef.current = fresh;
+      setPreviewState(fresh);
+      return;
     }
-    const fresh = triageEngine.createInitialState();
-    stateRef.current = fresh;
-    setState(fresh);
-  }, []);
+
+    setApiLoading(true);
+    setApiError("");
+    try {
+      sessionStorage.removeItem(LIVE_SESSION_STORAGE_KEY);
+      const created = await createTriageSession({ language: liveSession?.language || "hi-en" });
+      setLiveSession(created.session);
+      setLiveMessages(created.messages || []);
+      setLiveResult(created.result || null);
+      sessionStorage.setItem(LIVE_SESSION_STORAGE_KEY, created.session._id);
+    } catch (err) {
+      setApiError(err.message || "Unable to restart live triage session.");
+    } finally {
+      setApiLoading(false);
+    }
+  }, [isPreviewMode, liveSession?.language]);
 
   const stageProgress = useMemo(() => triageEngine.getStageProgress(state), [state]);
   const checklist = useMemo(() => triageEngine.getQuestionChecklist(state), [state]);
-  const safetySummary = useMemo(() => triageEngine.getSafetySummary(state), [state]);
+  const safetySummary = useMemo(() => {
+    const base = triageEngine.getSafetySummary(state);
+    if (!isPreviewMode && base.status === "CLEAR") {
+      return {
+        ...base,
+        title: "No red flags reported in baseline screening (Safety Engine active)",
+      };
+    }
+    return base;
+  }, [state, isPreviewMode]);
+
+  const resultId =
+    liveResult?._id ||
+    (typeof liveSession?.resultId === "object" ? liveSession?.resultId?._id : liveSession?.resultId) ||
+    null;
 
   return {
     state,
     isTyping,
     sendMessage,
     restart,
+    completeEarly,
     stageProgress,
     checklist,
     safetySummary,
     isEmergency: state.stage === STAGES.EMERGENCY_ESCALATED,
     isCompleted: state.stage === STAGES.COMPLETED,
+    isLiveApi: !isPreviewMode,
+    sessionId: liveSession?._id || null,
+    resultId,
+    liveResult,
+    apiLoading,
+    apiError,
   };
 }

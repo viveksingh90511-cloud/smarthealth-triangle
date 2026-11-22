@@ -113,7 +113,21 @@ Smart-Health-Triagle/
 ## 4. Phase Execution Checkpoints
 
 - [x] **PHASE 0:** Full project inspection, cleanup of stale `.pyc`, `PROJECT_AUDIT.md` created, `.gitignore` updated, Git baseline commit.
-- [ ] **PHASE 1–3:** Fix `.venv` WDAC issue, create `datasets/`, save backup models, compute permutation importance & OOD thresholds, upgrade FastAPI ML + OpenCV/EasyOCR endpoints, run `pytest`.
-- [ ] **PHASE 4–8:** Backend Mongoose schemas (11 models), ML client, Gemini AI + Multilingual Engine, Independent Safety Engine, Triage Decision Engine + Specialist Mapper, Auth/User routes, seed script, backend tests.
-- [ ] **PHASE 9–13:** Wire all React Patient, Doctor & Admin portals to real backend APIs, add `axios` to `package.json`, run Vitest + `vite build`.
-- [ ] **PHASE 14:** Docker/env fixes, live 3-service E2E smoke test, `FINAL_PROJECT_REPORT.md`, `README.md`, `docs/API-documentation.md`, final test verification & Git checkpoint.
+- [x] **PHASE 1–3:** Fixed `.venv` WDAC `pydantic_core` block (`include-system-site-packages = true`), populated `datasets/`, generated 5 backup models + permutation importance + OOD thresholds (`optimize_and_explain.py`), updated `reports/ML_PIPELINE_EVALUATION_REPORT.md`, upgraded FastAPI ML + OpenCV/`pypdf`/EasyOCR endpoints (`GET /health`, `/model-info`, `/metrics`, `POST /predict`, `/explain`, `/ocr/extract`), verified `pytest` (`8/8`).
+- [x] **PHASE 4–8:** Implemented all 11 Mongoose models (`User`, `OtpVerification`, `RefreshToken`, `PatientProfile`, `Specialization`, `DoctorProfile`, `DoctorAvailability`, `TriageSession`, `ConversationMessage`, `TriageResult`, `Appointment`, `ConsultationNote`, `MedicalDocument` — 13 schemas total including auth tokens), `mlClient.service.js`, `gemini.service.js`, `safetyEngine.service.js`, `conversationEngine.service.js`, `decisionEngine.service.js`, `specialistMapper.service.js`, controllers/routes for users/triage/doctors/appointments/reports/admin, idempotent MongoDB seeding (`npm run seed`), verified `backend` `npm test` (`19/19`).
+- [x] **PHASE 9–13:** Added `axios` to `frontend/package.json`, created `frontend/src/api/*`, fixed Doctor nav link (`/doctor/patients`), wired all Patient, Doctor, and Admin React pages to live backend APIs when `!isPreviewMode` (while keeping dev-only `isPreviewMode` compatibility), added `liveApiIntegration.test.jsx`, verified `frontend` `npm test` (`31/31`) and `vite build`.
+- [x] **PHASE 14:** Fixed `ml-service/Dockerfile` and `docker-compose.yml` (`mongo:7`, `MONGODB_URI`, `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET`), ran live 3-service E2E smoke test (`8/8`), updated `README.md` / `docs/API-documentation.md`, wrote `FINAL_PROJECT_REPORT.md`, re-ran all test suites.
+
+---
+
+## 5. Final Completion Summary & Environment Constraints
+
+- **All 5 Baseline Bugs Fixed:**
+  1. `ml-service/.venv` WDAC DLL block resolved by inheriting trusted system `pydantic_core` (`2.46.4`) + `fastapi` (`0.136.1`).
+  2. `axios` (`^1.7.9`) declared explicitly in `frontend/package.json`.
+  3. Orphaned `ml-service/app/models/__pycache__/triage_classifier.cpython-314.pyc` removed.
+  4. `DashboardLayout.jsx` Doctor navigation fixed from `/doctor/patients/tri-101` -> `/doctor/patients`.
+  5. `docker-compose.yml` updated with `mongo:7`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `ml-service/Dockerfile` updated to copy `triage_classifier.joblib` and install `libgl1`/`libglib2.0-0`.
+- **Honest Local Windows Environment Constraints:**
+  - **Image OCR (`easyocr` / `torchvision`):** `torchvision\image.pyd` and `_C.pyd` are blocked by Windows Application Control (`[WinError 4551]`) on this host, so `ml-service` cleanly sets `ocr_ready: false` locally while `pypdf` digital PDF extraction + OpenCV preprocessing work locally and `easyocr` works in Linux/Docker containers.
+  - **External API Credentials:** When `GEMINI_API_KEY`, Gmail SMTP (`EMAIL_USER`/`EMAIL_APP_PASSWORD`), and SMS (`MSG91`/`TWILIO`) keys are omitted in `.env`, the backend automatically uses deterministic EN/Hindi/Hinglish fallbacks and development OTP previews (while strictly failing closed in `NODE_ENV=production`).
