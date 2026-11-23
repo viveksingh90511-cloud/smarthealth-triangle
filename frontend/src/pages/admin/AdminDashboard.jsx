@@ -16,6 +16,7 @@ import {
 import { getAdminStats } from "../../api/adminApi.js";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
+import { DashboardSkeleton } from "../../components/ui/Skeleton.jsx";
 import StatCard from "../../components/ui/StatCard.jsx";
 import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -67,14 +68,6 @@ export default function AdminDashboard() {
     }
   }, [isPreviewMode, loadStats]);
 
-  if (loading) {
-    return <Card className="p-8 text-center text-sm text-slate-500">Loading admin metrics...</Card>;
-  }
-
-  if (!isPreviewMode && error) {
-    return <ErrorState title="Could not load admin dashboard" message={error} onRetry={loadStats} />;
-  }
-
   const stats = data?.stats || {};
   const weeklyChart = data?.weeklyTriageChart || [];
   const urgencyDistribution = data?.urgencyDistribution || [];
@@ -82,6 +75,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Platform Governance"
         title="Admin Operations Dashboard"
         subtitle="System-wide metrics, doctor verification queue, and triage urgency distribution."
         action={
@@ -91,95 +85,103 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Registered Users"
-          value={stats.usersCount ?? 0}
-          helper="Patients, Doctors & Admins"
-          icon={Users}
-          accent="teal"
-        />
-        <StatCard
-          label="Pending Verifications"
-          value={stats.pendingDoctorsCount ?? 0}
-          helper={`${stats.verifiedDoctorsCount ?? 0} verified doctors`}
-          icon={ShieldCheck}
-          accent="amber"
-        />
-        <StatCard
-          label="Active Specializations"
-          value={stats.specializationsCount ?? 0}
-          helper="With GP fallback rule"
-          icon={Stethoscope}
-          accent="sky"
-        />
-        <StatCard
-          label="Emergency Escalations"
-          value={stats.emergencyEscalations ?? 0}
-          helper={`Across ${stats.totalSessions ?? 0} triage sessions`}
-          icon={Activity}
-          accent="red"
-        />
-      </div>
+      {loading ? (
+        <DashboardSkeleton />
+      ) : !isPreviewMode && error ? (
+        <ErrorState title="Could not load admin dashboard" message={error} onRetry={loadStats} />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Registered Users"
+              value={stats.usersCount ?? 0}
+              helper="Patients, Doctors & Admins"
+              icon={Users}
+              accent="teal"
+            />
+            <StatCard
+              label="Pending Verifications"
+              value={stats.pendingDoctorsCount ?? 0}
+              helper={`${stats.verifiedDoctorsCount ?? 0} verified doctors`}
+              icon={ShieldCheck}
+              accent="amber"
+            />
+            <StatCard
+              label="Active Specializations"
+              value={stats.specializationsCount ?? 0}
+              helper="With GP fallback rule"
+              icon={Stethoscope}
+              accent="sky"
+            />
+            <StatCard
+              label="Emergency Escalations"
+              value={stats.emergencyEscalations ?? 0}
+              helper={`Across ${stats.totalSessions ?? 0} triage sessions`}
+              icon={Activity}
+              accent="red"
+            />
+          </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Weekly Triage Volume & Escalations"
-            subtitle={isPreviewMode ? "Daily sessions vs urgent/emergency flags (mock)" : "Live 7-day MongoDB triage trends"}
-          />
-          <CardContent>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={weeklyChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="sessions" name="Total Sessions" stroke="#0d9488" fill="#ccfbf1" />
-                  <Area type="monotone" dataKey="urgent" name="Urgent" stroke="#f59e0b" fill="#fef3c7" />
-                  <Area type="monotone" dataKey="emergency" name="Emergency" stroke="#dc2626" fill="#fee2e2" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
+                <CardHeader
+                  title="Weekly Triage Volume & Escalations"
+                  subtitle={isPreviewMode ? "Daily sessions vs urgent/emergency flags (mock)" : "Live 7-day MongoDB triage trends"}
+                />
+                <CardContent>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={weeklyChart}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                        <Tooltip />
+                        <Area type="monotone" dataKey="sessions" name="Total Sessions" stroke="#0D9488" fill="#CCFBF1" />
+                        <Area type="monotone" dataKey="urgent" name="Urgent" stroke="#F59E0B" fill="#FEF3C7" />
+                        <Area type="monotone" dataKey="emergency" name="Emergency" stroke="#DC2626" fill="#FEE2E2" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
 
-        <Card>
-          <CardHeader title="Urgency Tier Share" subtitle="4-tier safety-first stratification" />
-          <CardContent>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={urgencyDistribution}
-                    dataKey="count"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={78}
-                    paddingAngle={3}
-                  >
-                    {urgencyDistribution.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
-              {urgencyDistribution.map((d) => (
-                <span key={d.name} className="flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.fill }} />
-                  {d.name} ({d.count})
-                </span>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            <Card>
+              <CardHeader title="Urgency Tier Share" subtitle="4-tier safety-first stratification" />
+              <CardContent>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={urgencyDistribution}
+                        dataKey="count"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={78}
+                        paddingAngle={3}
+                      >
+                        {urgencyDistribution.map((entry) => (
+                          <Cell key={entry.name} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
+                  {urgencyDistribution.map((d) => (
+                    <span key={d.name} className="flex items-center gap-1.5 text-[#64748B]">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.fill }} />
+                      {d.name} ({d.count})
+                    </span>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

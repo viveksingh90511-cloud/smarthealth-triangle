@@ -52,4 +52,7 @@ def root() -> dict:
         "predict": "/api/v1/predict",
         "explain": "/api/v1/explain",
         "ocr": "/api/v1/ocr/extract",
+        "ocr_upload": "/api/ocr/upload",
+        "ocr_analyze": "/api/ocr/analyze",
+        "ocr_confirm": "/api/ocr/confirm",
     }

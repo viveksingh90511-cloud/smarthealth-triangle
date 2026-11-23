@@ -81,59 +81,59 @@ export default function ResetPasswordPage() {
       title="Set a new password"
       subtitle={`Create a strong new password for ${email}. Existing active sessions will be signed out.`}
       footer={
-        <Link to="/login" className="font-semibold text-sky-700 hover:underline">
-          Back to Sign In
-        </Link>
+          <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
+            Back to Sign In
+          </Link>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {serverError && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800" role="alert">
-            {serverError}
-          </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            {serverError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800" role="alert">
+                  {serverError}
+                </div>
         )}
 
-        <PasswordInput
-          id="newPassword"
-          label="New Password *"
-          autoComplete="new-password"
-          placeholder="Enter strong new password"
-          error={errors.newPassword?.message}
-          registration={register("newPassword", {
-            required: "New password is required",
-            pattern: {
-              value: PASSWORD_REGEX,
-              message: "8+ chars with upper, lower, number & special symbol",
-            },
-          })}
-        />
+                <PasswordInput
+                  id="newPassword"
+                  label="New Password *"
+                  autoComplete="new-password"
+                  placeholder="Enter strong new password"
+                  error={errors.newPassword?.message}
+                  registration={register("newPassword", {
+                    required: "New password is required",
+                    pattern: {
+                      value: PASSWORD_REGEX,
+                      message: "8+ chars with upper, lower, number & special symbol",
+                    },
+                  })}
+                />
 
-        <PasswordInput
-          id="confirmNewPassword"
-          label="Confirm New Password *"
-          autoComplete="new-password"
-          placeholder="Re-enter new password"
-          error={errors.confirmNewPassword?.message}
-          registration={register("confirmNewPassword", {
-            required: "Please confirm your new password",
-            validate: (val) => val === newPassword || "Passwords do not match",
-          })}
-        />
+                <PasswordInput
+                  id="confirmNewPassword"
+                  label="Confirm New Password *"
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  error={errors.confirmNewPassword?.message}
+                  registration={register("confirmNewPassword", {
+                    required: "Please confirm your new password",
+                    validate: (val) => val === newPassword || "Passwords do not match",
+                  })}
+                />
 
-        <p className="text-[11px] text-slate-500">
-          Minimum 8 characters including uppercase, lowercase, number, and special symbol.
-        </p>
+                  <p className="text-[11px] text-[#64748B]">
+                    Minimum 8 characters including uppercase, lowercase, number, and special symbol.
+                  </p>
 
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          loading={submitting}
-          className="w-full"
-        >
-          {submitting ? "Updating Password..." : "Update Password"}
-        </Button>
-      </form>
-    </AuthShell>
-  );
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="lg"
+                    loading={submitting}
+                    className="w-full"
+                  >
+                    {submitting ? "Updating Password..." : "Update Password"}
+                  </Button>
+                </form>
+              </AuthShell>
+            );
 }

@@ -51,3 +51,12 @@ export function createAuthRateLimiters({ disable = false } = {}) {
     }),
   };
 }
+
+export function createTriageChatLimiter({ disable = false } = {}) {
+  return buildLimiter({
+    windowMs: 60 * 1000,
+    max: 40,
+    message: "Too many chat messages sent too quickly. Please wait a moment and try again.",
+    skip: () => disable,
+  });
+}

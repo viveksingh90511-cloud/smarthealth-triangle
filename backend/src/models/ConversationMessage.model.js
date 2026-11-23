@@ -21,6 +21,8 @@ const conversationMessageSchema = new mongoose.Schema(
       default: "INFO",
     },
     extractedEntities: { type: mongoose.Schema.Types.Mixed, default: {} },
+    structuredData: { type: mongoose.Schema.Types.Mixed, default: null },
+    aiMeta: { type: mongoose.Schema.Types.Mixed, default: null },
     safetyScanResult: {
       triggered: { type: Boolean, default: false },
       rules: { type: [mongoose.Schema.Types.Mixed], default: [] },

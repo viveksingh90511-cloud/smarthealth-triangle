@@ -101,9 +101,22 @@ export const MOCK_MEDICAL_REPORTS = [
     uploadedAt: "2026-11-18",
     fileSize: "420 KB",
     status: "VERIFIED_BY_PATIENT",
+    panelType: "CBC",
+    averageConfidence: 0.96,
     ocrText:
       "Complete Blood Count (Demo OCR Extract)\nHemoglobin: 14.2 g/dL (Ref: 13.5-17.5)\nWBC Count: 8,400 /uL (Ref: 4,500-11,000)\nPlatelets: 245,000 /uL (Ref: 150,000-450,000)",
     structuredFields: { Hemoglobin: "14.2 g/dL", WBC: "8,400 /uL", Platelets: "245,000 /uL" },
+    extractedTests: [
+      { test_name: "Hemoglobin", value: 14.2, unit: "g/dL", reference_range: "13.5 - 17.5", status: "normal", ocr_confidence: 0.98 },
+      { test_name: "WBC", value: 8400, unit: "/uL", reference_range: "4500 - 11000", status: "normal", ocr_confidence: 0.96 },
+      { test_name: "Platelets", value: 245000, unit: "/uL", reference_range: "150000 - 450000", status: "normal", ocr_confidence: 0.95 },
+    ],
+    analysisResults: {
+      summary_counts: { total_tests: 3, normal: 3, high: 0, low: 0, needs_reference_range: 0, unreadable: 0 },
+      overall_summary: "Analyzed 3 parameter(s): 3 normal.",
+      abnormal_findings: [],
+      recommended_specialists_to_discuss: ["General Physician"],
+    },
   },
   {
     id: "rep-02",
@@ -111,8 +124,14 @@ export const MOCK_MEDICAL_REPORTS = [
     uploadedAt: "2026-10-14",
     fileSize: "1.1 MB",
     status: "PENDING_VERIFICATION",
+    panelType: "VITALS",
+    averageConfidence: 0.89,
     ocrText:
       "Spirometry Report (Unverified Demo OCR)\nFEV1: 82% predicted\nFVC: 91% predicted\nFEV1/FVC Ratio: 0.74 — Mild reversible airway obstruction noted.",
     structuredFields: { FEV1: "82% predicted", FVC: "91% predicted", Ratio: "0.74" },
+    extractedTests: [
+      { test_name: "FEV1", value: 82, unit: "% predicted", reference_range: null, status: "needs_reference_range", ocr_confidence: 0.91 },
+      { test_name: "FVC", value: 91, unit: "% predicted", reference_range: null, status: "needs_reference_range", ocr_confidence: 0.88 },
+    ],
   },
 ];

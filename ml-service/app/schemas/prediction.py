@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field
 
 
@@ -116,15 +116,96 @@ class OcrStructuredField(BaseModel):
     reference_range: Optional[str] = None
 
 
+class OcrTestItem(BaseModel):
+    canonical_name: Optional[str] = None
+    test_name: str
+    panel: Optional[str] = "OTHER"
+    value: Optional[Union[int, float, str]] = None
+    unit: Optional[str] = None
+    reference_range: Optional[str] = None
+    ref_low: Optional[float] = None
+    ref_high: Optional[float] = None
+    status: str = "needs_reference_range"
+    ocr_confidence: Optional[float] = None
+    flags: List[str] = Field(default_factory=list)
+    source_line: Optional[str] = None
+
+
+class OcrImageQuality(BaseModel):
+    width: int
+    height: int
+    blur_variance: float
+    contrast_std: float
+    brightness_mean: float
+    quality_score: float
+    is_blurry: bool
+    is_low_resolution: bool
+    is_low_contrast: bool
+    is_too_dark: bool
+    is_washed_out: bool
+    is_low_quality: bool
+    warnings: List[str] = Field(default_factory=list)
+
+
+class OcrValidationSummary(BaseModel):
+    total_extracted_tests: int = 0
+    needs_reference_range_count: int = 0
+    duplicate_tests: List[str] = Field(default_factory=list)
+    malformed_number_count: int = 0
+    unit_issue_count: int = 0
+    implausible_value_count: int = 0
+    unreadable_value_count: int = 0
+    unreadable_text_detected: bool = False
+    low_confidence_threshold: float = 0.75
+    low_confidence_warning: bool = False
+
+
 class OcrExtractResponse(BaseModel):
     ocr_engine: str
     ocr_available: bool
     document_type: str
+    panel_type: str = "OTHER"
     report_date: Optional[str] = None
+    patient_name: Optional[str] = None
+    patient_info: Dict[str, Optional[str]] = Field(default_factory=dict)
+    lab_info: Dict[str, Optional[str]] = Field(default_factory=dict)
     raw_text: str
     average_confidence: Optional[float] = None
+    low_confidence_warning: bool = False
+    image_quality: Optional[OcrImageQuality] = None
+    preprocessing_steps: List[str] = Field(default_factory=list)
+    tests: List[OcrTestItem] = Field(default_factory=list)
     structured_fields: List[OcrStructuredField] = Field(default_factory=list)
+    validation_summary: Optional[OcrValidationSummary] = None
+    analysis: Dict[str, Any] = Field(default_factory=dict)
     warnings: List[str] = Field(default_factory=list)
+    safety_disclaimer: str
+
+
+class OcrAnalyzeRequest(BaseModel):
+    tests: List[OcrTestItem] = Field(default_factory=list)
+    is_verified: bool = Field(
+        default=False,
+        description="Must be true before verified values are converted into ML pipeline features.",
+    )
+    ocr_confidence: Optional[float] = None
+    symptoms: Optional[List[str]] = None
+    top_k: int = Field(default=5, ge=1, le=15)
+
+
+class OcrConfirmRequest(BaseModel):
+    report_id: Optional[str] = None
+    verified_text: Optional[str] = None
+    tests: List[OcrTestItem] = Field(default_factory=list)
+    ocr_confidence: Optional[float] = None
+    symptoms: Optional[List[str]] = None
+    top_k: int = Field(default=5, ge=1, le=15)
+
+
+class OcrAnalyzeResponse(BaseModel):
+    is_verified: bool
+    analysis: Dict[str, Any]
+    ml_integration: Dict[str, Any]
     safety_disclaimer: str
 
 

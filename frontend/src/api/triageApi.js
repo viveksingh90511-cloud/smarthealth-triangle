@@ -1,5 +1,22 @@
 import { apiClient } from "./client.js";
 
+export async function sendTriageChatMessage({ message, conversationId = null, language = "hi-en" } = {}) {
+  const payload = { message, language };
+  if (conversationId) payload.conversationId = conversationId;
+  const { data } = await apiClient.post("/triage/chat", payload, { timeout: 30000 });
+  return data;
+}
+
+export async function getTriageChatHistory() {
+  const { data } = await apiClient.get("/triage/history");
+  return data;
+}
+
+export async function deleteTriageConversation(conversationId) {
+  const { data } = await apiClient.delete(`/triage/history/${conversationId}`);
+  return data;
+}
+
 export async function createTriageSession({ language = "hi-en", chiefComplaint = "" } = {}) {
   const { data } = await apiClient.post("/triage/sessions", { language, chiefComplaint }, { timeout: 25000 });
   return data;

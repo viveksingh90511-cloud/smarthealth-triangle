@@ -39,9 +39,15 @@ const triageSessionSchema = new mongoose.Schema(
     },
     language: {
       type: String,
-      enum: ["en", "hi-en"],
+      enum: ["en", "hi", "hi-en", "english", "hindi", "hinglish"],
       default: "hi-en",
     },
+    conversationMode: {
+      type: String,
+      enum: ["STRUCTURED_FLOW", "GEMINI_CONVERSATIONAL"],
+      default: "STRUCTURED_FLOW",
+    },
+    title: { type: String, trim: true, default: "" },
     chiefComplaint: { type: String, trim: true, default: "" },
     turnCount: { type: Number, default: 0 },
     currentQuestion: {
@@ -85,6 +91,26 @@ const triageSessionSchema = new mongoose.Schema(
       triggeredRedFlags: { type: [mongoose.Schema.Types.Mixed], default: [] },
       invalidAttempts: { type: mongoose.Schema.Types.Mixed, default: {} },
       llmExtractionNotes: { type: [String], default: [] },
+    },
+    memory: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => ({
+        symptoms: [],
+        associatedSymptoms: [],
+        deniedSymptoms: [],
+        medicalHistory: [],
+        currentMedications: [],
+        demographics: { age: null, gender: null },
+        askedTopics: [],
+        lastIntent: null,
+        detectedLanguage: "hinglish",
+        urgency: "routine",
+        redFlags: [],
+        specialistRecommendation: null,
+        readyForMl: false,
+        mlInvoked: false,
+        lastUnderstoodMessage: "",
+      }),
     },
     resultId: {
       type: mongoose.Schema.Types.ObjectId,

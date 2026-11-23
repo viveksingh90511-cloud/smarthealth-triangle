@@ -99,88 +99,88 @@ export default function VerifyEmailOtpPage() {
       title="Verify your Gmail address"
       subtitle="Enter the 6-digit verification code sent to your email. Codes expire after 5 minutes."
       footer={
-        <Link to="/login" className="font-semibold text-sky-700 hover:underline">
-          Back to Sign In
-        </Link>
+          <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
+            Back to Sign In
+          </Link>
       }
     >
-      {verifiedInfo ? (
-        <div className="space-y-4 text-center">
-          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">Email Verified Successfully!</h2>
-          <p className="text-sm text-slate-600">{verifiedInfo.message}</p>
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            onClick={() =>
-              navigate("/verify-phone", {
-                state: { email: email.trim(), phoneMasked: verifiedInfo.phoneMasked },
-              })
-            }
-          >
-            Continue to Mobile OTP Verification
-          </Button>
-        </div>
-      ) : (
-        <form onSubmit={handleVerify} className="space-y-5">
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800" role="alert">
-              {error}
-            </div>
+          {verifiedInfo ? (
+                <div className="space-y-4 text-center py-2">
+                  <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#16A34A]">
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
+                  <h2 className="text-lg font-extrabold text-[#102A43]">Email Verified Successfully!</h2>
+                  <p className="text-sm text-[#64748B]">{verifiedInfo.message}</p>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="w-full"
+                    onClick={() =>
+                      navigate("/verify-phone", {
+                        state: { email: email.trim(), phoneMasked: verifiedInfo.phoneMasked },
+                      })
+                    }
+                  >
+                    Continue to Mobile OTP Verification
+                  </Button>
+                </div>
+                ) : (
+                <form onSubmit={handleVerify} className="space-y-5">
+                  {error && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800" role="alert">
+                        {error}
+                      </div>
           )}
 
-          <DevDeliveryNotice delivery={delivery} />
+                      <DevDeliveryNotice delivery={delivery} />
 
-          <div>
-            <label htmlFor="verify-email" className="mb-1 block text-xs font-medium text-slate-700">
-              Registered Gmail Address
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                id="verify-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-sky-600 focus:outline-none"
-              />
-            </div>
-          </div>
+                      <div>
+                          <label htmlFor="verify-email" className="sht-label">
+                            Registered Gmail Address
+                          </label>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                            <input
+                              id="verify-email"
+                              type="email"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="you@gmail.com"
+                              className="sht-input !pl-10"
+                            />
+                          </div>
+                      </div>
 
-          <div className="space-y-2">
-            <p className="text-center text-xs font-medium text-slate-600">Enter 6-digit Email OTP</p>
-            <OtpInput value={otp} onChange={setOtp} disabled={submitting} />
-          </div>
+                      <div className="space-y-2">
+                        <p className="text-center text-xs font-semibold text-[#64748B]">Enter 6-digit Email OTP</p>
+                        <OtpInput value={otp} onChange={setOtp} disabled={submitting} />
+                      </div>
 
-          <Button
-            type="submit"
-            variant="secondary"
-            size="lg"
-            loading={submitting}
-            disabled={otp.length !== 6}
-            className="w-full"
-          >
-            Verify Email OTP
-          </Button>
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="lg"
+                        loading={submitting}
+                        disabled={otp.length !== 6}
+                        className="w-full"
+                      >
+                        Verify Email OTP
+                      </Button>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-600">
-            <span>Didn&apos;t receive the code?</span>
-            <button
-              type="button"
-              disabled={cooldown > 0 || resending}
-              onClick={handleResend}
-              className="inline-flex items-center gap-1.5 font-semibold text-sky-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
-              {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
-            </button>
-          </div>
-        </form>
+                        <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-[#64748B]">
+                          <span>Didn&apos;t receive the code?</span>
+                          <button
+                            type="button"
+                            disabled={cooldown > 0 || resending}
+                            onClick={handleResend}
+                            className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+                          >
+                            <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
+                            {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
+                          </button>
+                        </div>
+                      </form>
       )}
-    </AuthShell>
-  );
+                    </AuthShell>
+                  );
 }

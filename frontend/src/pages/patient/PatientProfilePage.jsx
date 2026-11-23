@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { UserCheck } from "lucide-react";
 import { getMyUserProfile, updateMyUserProfile } from "../../api/usersApi.js";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
+import { CardSkeleton } from "../../components/ui/Skeleton.jsx";
 import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -68,15 +70,15 @@ export default function PatientProfilePage() {
     }
   }, [isPreviewMode, loadProfile]);
 
-  const onSubmit = async (formValues) => {
-    if (isPreviewMode) {
-      addToast({
-        type: "success",
-        title: "Profile Validated (Phase 1 Preview)",
-        message: "Saved locally in preview mode.",
-      });
-      return;
-    }
+    const onSubmit = async (formValues) => {
+      if (isPreviewMode) {
+        addToast({
+          type: "success",
+          title: "Profile Validated (Phase 1 Preview)",
+          message: "Saved locally in preview mode.",
+        });
+        return;
+      }
 
     setSaving(true);
     try {
@@ -106,86 +108,88 @@ export default function PatientProfilePage() {
   };
 
   if (loading) {
-    return <Card className="mx-auto max-w-3xl p-8 text-center text-sm text-slate-500">Loading patient profile...</Card>;
+    return (
+      <div className="mx-auto max-w-3xl">
+        <CardSkeleton lines={6} />
+      </div>
+    );
   }
 
   if (!isPreviewMode && error) {
     return <ErrorState title="Could not load profile" message={error} onRetry={loadProfile} />;
   }
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title="Patient Profile"
-        subtitle="Keep baseline demographics, allergies, and medical history accurate for triage."
-      />
+      return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader
+          eyebrow="Patient Demographics"
+          title="Patient Profile"
+          subtitle="Keep baseline demographics, allergies, and medical history accurate for triage."
+        />
 
-      <Card>
-        <CardHeader title="Personal & Clinical Baseline" subtitle="Only minimum necessary patient data is stored" />
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Full Name</label>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  {...register("name", { required: "Name is required" })}
+              <Card>
+                <CardHeader
+                  title="Personal & Clinical Baseline"
+                  subtitle="Only minimum necessary patient data is stored"
+                  action={
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#2563EB]">
+                      <UserCheck className="h-4 w-4" />
+                    </div>
+                  }
                 />
-                {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Age</label>
-                <input
-                  type="number"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  {...register("age", { min: 0, max: 120 })}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Gender</label>
-                <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" {...register("gender")}>
-                  <option>Male</option>
-                  <option>Female</option>
-                  <option>Other</option>
-                  <option>Prefer not to say</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Blood Group</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("bloodGroup")} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Phone</label>
-                <input
-                  disabled={!isPreviewMode}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-                  {...register("phone")}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">City</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("city")} />
-              </div>
-            </div>
+                <CardContent>
+                  <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="sht-label">Full Name</label>
+                        <input className="sht-input" {...register("name", { required: "Name is required" })} />
+                        {errors.name && <p className="mt-1 text-xs text-[#DC2626]">{errors.name.message}</p>}
+                      </div>
+                      <div>
+                        <label className="sht-label">Age</label>
+                        <input type="number" className="sht-input" {...register("age", { min: 0, max: 120 })} />
+                      </div>
+                      <div>
+                        <label className="sht-label">Gender</label>
+                        <select className="sht-select" {...register("gender")}>
+                          <option>Male</option>
+                          <option>Female</option>
+                          <option>Other</option>
+                          <option>Prefer not to say</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="sht-label">Blood Group</label>
+                        <input className="sht-input" {...register("bloodGroup")} />
+                      </div>
+                      <div>
+                        <label className="sht-label">Phone</label>
+                        <input disabled={!isPreviewMode} className="sht-input" {...register("phone")} />
+                      </div>
+                      <div>
+                        <label className="sht-label">City</label>
+                        <input className="sht-input" {...register("city")} />
+                      </div>
+                    </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Known Allergies (comma-separated)</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("allergies")} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Chronic Conditions</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("chronicConditions")} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Emergency Contact Name</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("emergencyName")} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Emergency Contact Phone</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("emergencyPhone")} />
-              </div>
-            </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="sht-label">Known Allergies (comma-separated)</label>
+                        <input className="sht-input" {...register("allergies")} />
+                      </div>
+                      <div>
+                        <label className="sht-label">Chronic Conditions</label>
+                        <input className="sht-input" {...register("chronicConditions")} />
+                      </div>
+                      <div>
+                        <label className="sht-label">Emergency Contact Name</label>
+                        <input className="sht-input" {...register("emergencyName")} />
+                      </div>
+                      <div>
+                        <label className="sht-label">Emergency Contact Phone</label>
+                        <input className="sht-input" {...register("emergencyPhone")} />
+                      </div>
+                    </div>
 
             <Button type="submit" loading={saving}>Save Profile Changes</Button>
           </form>

@@ -1,29 +1,32 @@
+import {
+  analyzeOcrReport,
+  confirmOcrReport,
+  deleteOcrReport,
+  fetchOcrReportFileUrl,
+  getOcrHistory,
+  getOcrReport,
+  uploadOcrReport,
+} from "./ocrApi.js";
 import { apiClient } from "./client.js";
 
-export async function uploadMedicalReport(file, triageSessionId = null) {
-  const form = new FormData();
-  form.append("file", file);
-  if (triageSessionId) form.append("triageSessionId", triageSessionId);
+  export async function uploadMedicalReport(file, triageSessionId = null, onUploadProgress = null) {
+    return uploadOcrReport(file, { triageSessionId, onUploadProgress });
+  }
 
-  const { data } = await apiClient.post("/reports/upload", form, {
-    headers: { "Content-Type": "multipart/form-data" },
-    timeout: 30000,
-  });
-  return data;
-}
+  export async function listMedicalReports(patientId = null) {
+    return getOcrHistory(patientId);
+  }
 
-export async function listMedicalReports(patientId = null) {
-  const params = patientId ? { patientId } : {};
-  const { data } = await apiClient.get("/reports", { params });
-  return data;
-}
+  export async function verifyMedicalReport(reportId, payload) {
+    if (Array.isArray(payload?.tests) && payload.tests.length > 0) {
+      return confirmOcrReport({ reportId, ...payload });
+    }
+    const { data } = await apiClient.patch(`/reports/${reportId}/verify`, payload);
+    return data;
+  }
 
-export async function verifyMedicalReport(reportId, payload) {
-  const { data } = await apiClient.patch(`/reports/${reportId}/verify`, payload);
-  return data;
-}
+  export async function deleteMedicalReport(reportId) {
+    return deleteOcrReport(reportId);
+  }
 
-export async function deleteMedicalReport(reportId) {
-  const { data } = await apiClient.delete(`/reports/${reportId}`);
-  return data;
-}
+  export { analyzeOcrReport, confirmOcrReport, fetchOcrReportFileUrl, getOcrReport };

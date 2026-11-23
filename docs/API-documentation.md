@@ -54,10 +54,13 @@
 
 ---
 
-## 4. Multi-Turn Triage, Safety & ML Module (`/api/triage/*`)
+## 4. Multi-Turn Triage, Gemini Conversational AI, Safety & ML Module (`/api/triage/*`)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
+| `POST` | `/api/triage/chat` | `PATIENT` (Rate-limited) | Primary Gemini (`@google/genai`) + Multilingual Fallback conversational triage endpoint. Runs Independent Emergency Safety Engine first, interprets natural English/Hindi/Hinglish/typos with structured JSON schema validation, retains persistent `session.memory`, invokes FastAPI `/predict` ONLY when validated canonical symptoms & context are sufficient, and generates patient-friendly explanations (`200`). |
+| `GET` | `/api/triage/history` | `PATIENT` | Lists the authenticated user's conversation history with symptom tags, detected language, urgency, specialist suggestion, and last message preview (`200`). |
+| `DELETE` | `/api/triage/history/:conversationId` | `PATIENT` (Owner) | Clears a conversation, its messages, and its linked result (`200`, `403` for non-owners). |
 | `POST` | `/api/triage/sessions` | `PATIENT` | Creates `TriageSession` with `{ language, chiefComplaint? }`. Runs Safety Engine + optional Gemini extractor + state transition (`201`). |
 | `POST` | `/api/triage/sessions/:id/messages` | `PATIENT` (Owner) | Runs Independent Emergency Safety Engine first; rejects non-answers like `"Hello"` in `EMERGENCY_SCREENING`; collects duration, severity, associated symptoms, history & meds; invokes FastAPI `/predict` and Decision Engine upon completion or escalation (`200`). |
 | `POST` | `/api/triage/sessions/:id/complete` | `PATIENT` (Owner) | Finalizes active session and persists `TriageResult` (`200`). |
@@ -93,14 +96,28 @@
 
 ---
 
-## 6. Medical Reports & OCR (`/api/reports/*`)
+## 6. Advanced OCR & Verified Medical Reports (`/api/ocr/*` & `/api/reports/*`)
+
+### `/api/ocr/*` Endpoints (Primary Workflow)
 
 | Method | Endpoint | Auth / Role | Description |
 | :---: | :--- | :--- | :--- |
-| `POST` | `/api/reports/upload` | `PATIENT` | Accepts multipart `file` (`application/pdf`, `image/png`, `image/jpeg`, `<= 5 MB`) via `multer`; forwards buffer to FastAPI `/ocr/extract`; stores metadata, `rawOcrText`, `ocrEngine`, `structuredFields`, and `warnings` with status `PENDING_VERIFICATION` (`201`). |
-| `GET` | `/api/reports` | `PATIENT` / Assigned `DOCTOR` | Lists uploaded medical documents (`?patientId=` for authorized doctors). |
-| `PATCH` | `/api/reports/:id/verify` | `PATIENT` (Owner) | Saves patient-edited `verifiedText` (and optional `structuredFields`) and promotes `verificationStatus` to `VERIFIED_BY_PATIENT` (`200`). |
-| `DELETE` | `/api/reports/:id` | `PATIENT` (Owner) | Deletes document record and uploaded file from disk (`200`). |
+| `POST` | `/api/ocr/upload` | `PATIENT` | Validates MIME, extension, magic bytes (`%PDF-`, PNG, JPG), and `<= 5 MB` limit; proxies to FastAPI `/api/ocr/upload` (PyMuPDF + OpenCV deskew/denoise/CLAHE/blur-check + EasyOCR); persists `MedicalDocument` (`PENDING_VERIFICATION`) with `extractedTests` (never inventing missing reference ranges) (`201`). Rejects disguised/corrupted documents (`400`). |
+| `POST` | `/api/ocr/analyze` | `PATIENT` / Assigned `DOCTOR` | Evaluates parameters strictly against printed/verified reference ranges (`NORMAL`, `HIGH`, `LOW`, `NEEDS_REFERENCE_RANGE`, `UNREADABLE`) with plain-language explanations. Blocks unverified OCR values (`isVerified: false`) from entering ML feature integration (`200`). |
+| `POST` | `/api/ocr/confirm` | `PATIENT` (Owner) | Saves patient-corrected values, verified text, and audit diff (`userCorrections`), promotes status to `VERIFIED_BY_PATIENT` / `VERIFIED_AND_ANALYZED`, runs verified analysis and normalized ML feature extraction (optionally combining patient symptoms for `BernoulliNB_alpha0.1` while keeping OCR vs ML confidence strictly separate) (`200`). |
+| `GET` | `/api/ocr/history` | `PATIENT` / Assigned `DOCTOR` | Returns report history strictly scoped to the authenticated user (or authorized doctor via `?patientId=`) (`200`). |
+| `GET` | `/api/ocr/report/:reportId` | `PATIENT` (Owner) / Assigned `DOCTOR` | Retrieves a single report by ID; returns `403 FORBIDDEN` for any unauthorized user (`200`). |
+| `GET` | `/api/ocr/report/:reportId/file` | `PATIENT` (Owner) / Assigned `DOCTOR` | Streams the securely stored PDF/PNG/JPG with `X-Content-Type-Options: nosniff` (`200`). |
+| `DELETE` | `/api/ocr/report/:reportId` | `PATIENT` (Owner) | Deletes document record and uploaded file from disk (`200`). |
+
+### Legacy Alias Routes (`/api/reports/*`)
+
+| Method | Endpoint | Auth / Role | Description |
+| :---: | :--- | :--- | :--- |
+| `POST` | `/api/reports/upload` | `PATIENT` | Shares upload + magic-byte validation + PyMuPDF/OpenCV/EasyOCR pipeline (`201`). |
+| `GET` | `/api/reports` | `PATIENT` / Assigned `DOCTOR` | Lists uploaded medical documents (`200`). |
+| `PATCH` | `/api/reports/:id/verify` | `PATIENT` (Owner) | Saves verified text/fields and triggers verified analysis (`200`). |
+| `DELETE` | `/api/reports/:id` | `PATIENT` (Owner) | Deletes document record and uploaded file (`200`). |
 
 ---
 
@@ -131,7 +148,9 @@
 | `GET` | `/metrics` | Returns test/val accuracy, macro-F1, ECE, log-loss, specialist accuracy, and comparative benchmark results. |
 | `POST` | `/predict` | Accepts `{ "symptoms": [...], "top_k": 5 }`; returns calibrated probabilities, Shannon entropy uncertainty tier, top local log-odds contributing features, `insufficient_information` / `ood_detected` flags, and specialist/alternative recommendations (`200`, or `503` if model unloaded). |
 | `POST` | `/explain` | Returns per-class local log-odds symptom attributions, global permutation feature importance top items, and OOD joint log-likelihood score (`200`). |
-| `POST` | `/ocr/extract` | Accepts multipart `file` (`PDF`/`PNG`/`JPG`, `<= 5 MB`), runs `pypdf` extraction for digital PDFs or OpenCV grayscale/CLAHE/adaptive-threshold preprocessing + EasyOCR for images, parses biomarkers/medications/dates, and sets `ocr_available=false` with warnings if EasyOCR runtime is unavailable. |
+| `POST` | `/ocr/extract` | Accepts multipart `file` (`PDF`/`PNG`/`JPG`, `<= 5 MB`), validates magic bytes, runs PyMuPDF digital extraction + scanned-page rasterization + OpenCV preprocessing (quality/blur check, resize, grayscale, deskew, denoise, CLAHE, adaptive thresholding) + EasyOCR, parses CBC/LFT/KFT/Lipid/Thyroid/Glucose/Vitamin parameters without inventing missing reference ranges, and returns preliminary non-diagnostic analysis (alias `/api/ocr/upload`, `/api/v1/ocr/extract`). |
+| `POST` | `/api/ocr/analyze` | Compares tests strictly against printed reference ranges, returns plain-language non-diagnostic explanations, and enforces the verification gate (`is_verified` must be `true` before ML feature normalization runs). |
+| `POST` | `/api/ocr/confirm` | Accepts verified/corrected parameters and optional symptoms, returns analyzed test classifications, standardized numerical ML features (without fabricating missing symptoms), and strictly separated OCR vs ML confidence summaries. |
 
 ---
 

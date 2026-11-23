@@ -92,93 +92,93 @@ export default function ForgotPasswordPage() {
           : "Enter the 6-digit code sent to your email. Codes expire after 5 minutes."
       }
       footer={
-        <Link to="/login" className="font-semibold text-sky-700 hover:underline">
-          Back to Sign In
-        </Link>
+          <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
+            Back to Sign In
+          </Link>
       }
     >
-      {error && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800" role="alert">
-          {error}
-        </div>
+          {error && (
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800" role="alert">
+                {error}
+              </div>
       )}
 
-      {step === "REQUEST" ? (
-        <form onSubmit={handleRequestOtp} className="space-y-4">
-          <div>
-            <label htmlFor="forgot-email" className="mb-1 block text-xs font-medium text-slate-700">
-              Registered Gmail Address
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                id="forgot-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-              />
-            </div>
-          </div>
+              {step === "REQUEST" ? (
+                <form onSubmit={handleRequestOtp} className="space-y-4">
+                  <div>
+                      <label htmlFor="forgot-email" className="sht-label">
+                        Registered Gmail Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          id="forgot-email"
+                          type="email"
+                          autoComplete="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@gmail.com"
+                          className="sht-input !pl-10"
+                        />
+                      </div>
+                  </div>
 
-          <Button type="submit" variant="secondary" size="lg" loading={loading} className="w-full">
-            Send Reset OTP
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={handleVerifyOtp} className="space-y-5">
-          {infoMessage && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
-              {infoMessage}
-            </div>
+                  <Button type="submit" variant="secondary" size="lg" loading={loading} className="w-full">
+                    Send Reset OTP
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="space-y-5">
+                  {infoMessage && (
+                      <div className="rounded-xl border border-sky-200 bg-[#E0F2FE]/70 px-3.5 py-2.5 text-xs text-[#102A43]">
+                        {infoMessage}
+                      </div>
           )}
 
-          <DevDeliveryNotice delivery={delivery} />
+                      <DevDeliveryNotice delivery={delivery} />
 
-          <div className="space-y-2">
-            <p className="text-center text-xs font-medium text-slate-600">
-              6-digit Reset Code for <strong>{email}</strong>
-            </p>
-            <OtpInput value={otp} onChange={setOtp} disabled={loading} />
-          </div>
+                      <div className="space-y-2">
+                          <p className="text-center text-xs font-medium text-[#64748B]">
+                            6-digit Reset Code for <strong className="text-[#102A43]">{email}</strong>
+                          </p>
+                          <OtpInput value={otp} onChange={setOtp} disabled={loading} />
+                      </div>
 
-          <Button
-            type="submit"
-            variant="secondary"
-            size="lg"
-            loading={loading}
-            disabled={otp.length !== 6}
-            className="w-full"
-          >
-            Verify Reset OTP
-          </Button>
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="lg"
+                        loading={loading}
+                        disabled={otp.length !== 6}
+                        className="w-full"
+                      >
+                        Verify Reset OTP
+                      </Button>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-600">
-            <button
-              type="button"
-              onClick={() => {
-                setStep("REQUEST");
-                setOtp("");
-                setError("");
-              }}
-              className="text-slate-600 hover:underline"
-            >
-              Use another email
-            </button>
-            <button
-              type="button"
-              disabled={cooldown > 0 || loading}
-              onClick={handleRequestOtp}
-              className="inline-flex items-center gap-1.5 font-semibold text-sky-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
-            </button>
-          </div>
-        </form>
+                        <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-[#64748B]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStep("REQUEST");
+                              setOtp("");
+                              setError("");
+                            }}
+                            className="hover:underline"
+                          >
+                            Use another email
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cooldown > 0 || loading}
+                            onClick={handleRequestOtp}
+                            className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
+                          </button>
+                        </div>
+                      </form>
       )}
-    </AuthShell>
-  );
+                    </AuthShell>
+                  );
 }

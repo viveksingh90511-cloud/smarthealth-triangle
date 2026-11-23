@@ -39,30 +39,33 @@ export default function VerifyPhoneOtpPage() {
     return () => clearInterval(id);
   }, [cooldown]);
 
-  const dispatchSmsOtp = useCallback(async (targetEmail) => {
-    if (!targetEmail) return;
-    setError("");
-    setSending(true);
-    try {
-      const res = await sendPhoneOtp(targetEmail);
-      setPhoneMasked(res.phoneMasked || phoneMasked);
-      setDelivery(res.delivery || null);
-      setCooldown(res.resendCooldownSeconds || 60);
-      addToast({
-        type: "info",
-        title: "Mobile OTP Requested",
-        message:
-          res.delivery?.mode === "development"
-            ? "Development mode active — see setup notice on screen."
-            : `SMS OTP sent to ${res.phoneMasked || "your mobile number"}.`,
-      });
-    } catch (err) {
-      if (err.retryAfterSeconds) setCooldown(err.retryAfterSeconds);
-      setError(err.message || "Could not send SMS OTP.");
-    } finally {
-      setSending(false);
-    }
-  }, [addToast, phoneMasked]);
+  const dispatchSmsOtp = useCallback(
+    async (targetEmail) => {
+      if (!targetEmail) return;
+      setError("");
+      setSending(true);
+      try {
+        const res = await sendPhoneOtp(targetEmail);
+        setPhoneMasked(res.phoneMasked || phoneMasked);
+        setDelivery(res.delivery || null);
+        setCooldown(res.resendCooldownSeconds || 60);
+        addToast({
+          type: "info",
+          title: "Mobile OTP Requested",
+          message:
+            res.delivery?.mode === "development"
+              ? "Development mode active — see setup notice on screen."
+              : `SMS OTP sent to ${res.phoneMasked || "your mobile number"}.`,
+        });
+      } catch (err) {
+        if (err.retryAfterSeconds) setCooldown(err.retryAfterSeconds);
+        setError(err.message || "Could not send SMS OTP.");
+      } finally {
+        setSending(false);
+      }
+    },
+    [addToast, phoneMasked]
+  );
 
   useEffect(() => {
     if (saved.email && !autoSentRef.current) {
@@ -110,92 +113,92 @@ export default function VerifyPhoneOtpPage() {
           : "Enter the 6-digit SMS OTP sent to your registered mobile number."
       }
       footer={
-        <Link to="/login" className="font-semibold text-sky-700 hover:underline">
-          Back to Sign In
-        </Link>
+          <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
+            Back to Sign In
+          </Link>
       }
     >
-      {activated ? (
-        <div className="space-y-4 text-center">
-          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">Account Fully Verified &amp; Active!</h2>
-          <p className="text-sm text-slate-600">
-            Your Gmail address and mobile number have both been verified. Sign in to access Smart Health Triage.
-          </p>
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => navigate("/login")}>
-            Go to Sign In
-          </Button>
-        </div>
-      ) : (
-        <form onSubmit={handleVerify} className="space-y-5">
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800" role="alert">
-              {error}
-            </div>
+          {activated ? (
+                <div className="space-y-4 text-center py-2">
+                  <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#16A34A]">
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
+                    <h2 className="text-lg font-extrabold text-[#102A43]">Account Fully Verified &amp; Active!</h2>
+                    <p className="text-sm text-[#64748B]">
+                      Your Gmail address and mobile number have both been verified. Sign in to access Smart Health Triage.
+                    </p>
+                    <Button variant="secondary" size="lg" className="w-full" onClick={() => navigate("/login")}>
+                      Go to Sign In
+                    </Button>
+                </div>
+                ) : (
+                <form onSubmit={handleVerify} className="space-y-5">
+                  {error && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800" role="alert">
+                        {error}
+                      </div>
           )}
 
-          <DevDeliveryNotice delivery={delivery} />
+                      <DevDeliveryNotice delivery={delivery} />
 
-          <div>
-            <label htmlFor="phone-verify-email" className="mb-1 block text-xs font-medium text-slate-700">
-              Registered Gmail Address
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                id="phone-verify-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-sky-600 focus:outline-none"
-              />
-            </div>
-          </div>
+                      <div>
+                          <label htmlFor="phone-verify-email" className="sht-label">
+                            Registered Gmail Address
+                          </label>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                            <input
+                              id="phone-verify-email"
+                              type="email"
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="you@gmail.com"
+                              className="sht-input !pl-10"
+                            />
+                          </div>
+                      </div>
 
-          {phoneMasked && (
-            <div className="flex items-center gap-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
-              <Smartphone className="h-4 w-4 text-sky-600" />
-              <span>Sending SMS OTP to <strong>{phoneMasked}</strong></span>
-            </div>
+                      {phoneMasked && (
+                          <div className="flex items-center gap-2 rounded-xl bg-[#E0F2FE] px-3.5 py-2.5 text-xs text-[#102A43]">
+                            <Smartphone className="h-4 w-4 text-[#2563EB]" />
+                            <span>Sending SMS OTP to <strong>{phoneMasked}</strong></span>
+                          </div>
           )}
 
-          <div className="space-y-2">
-            <p className="text-center text-xs font-medium text-slate-600">Enter 6-digit SMS OTP</p>
-            <OtpInput value={otp} onChange={setOtp} disabled={submitting} />
-          </div>
+                          <div className="space-y-2">
+                            <p className="text-center text-xs font-semibold text-[#64748B]">Enter 6-digit SMS OTP</p>
+                            <OtpInput value={otp} onChange={setOtp} disabled={submitting} />
+                          </div>
 
-          <Button
-            type="submit"
-            variant="secondary"
-            size="lg"
-            loading={submitting}
-            disabled={otp.length !== 6}
-            className="w-full"
-          >
-            Verify Mobile &amp; Activate Account
-          </Button>
+                          <Button
+                            type="submit"
+                            variant="secondary"
+                            size="lg"
+                            loading={submitting}
+                            disabled={otp.length !== 6}
+                            className="w-full"
+                          >
+                            Verify Mobile &amp; Activate Account
+                          </Button>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-600">
-            <span>Need a new SMS code?</span>
-            <button
-              type="button"
-              disabled={cooldown > 0 || sending || !email.trim()}
-              onClick={() => dispatchSmsOtp(email.trim())}
-              className="inline-flex items-center gap-1.5 font-semibold text-sky-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${sending ? "animate-spin" : ""}`} />
-              {sending
-                ? "Sending..."
-                : cooldown > 0
-                  ? `Resend in ${cooldown}s`
-                  : "Send / Resend SMS OTP"}
-            </button>
-          </div>
-        </form>
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-[#64748B]">
+                              <span>Need a new SMS code?</span>
+                              <button
+                                type="button"
+                                disabled={cooldown > 0 || sending || !email.trim()}
+                                onClick={() => dispatchSmsOtp(email.trim())}
+                                className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+                              >
+                                <RefreshCw className={`h-3.5 w-3.5 ${sending ? "animate-spin" : ""}`} />
+                                {sending
+                                  ? "Sending..."
+                                  : cooldown > 0
+                                    ? `Resend in ${cooldown}s`
+                                    : "Send / Resend SMS OTP"}
+                              </button>
+                            </div>
+                          </form>
       )}
-    </AuthShell>
-  );
+                        </AuthShell>
+                      );
 }

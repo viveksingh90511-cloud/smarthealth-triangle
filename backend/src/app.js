@@ -15,9 +15,13 @@ export function createApp({
   predictSymptomsFn,
   extractEntitiesFn,
   generateLlmAssessmentFn,
+  chatWithGeminiFn,
+  explainMlWithGeminiFn,
   getMlModelInfoFn,
   getMlMetricsFn,
   extractOcrFn,
+  analyzeOcrFn,
+  confirmOcrFn,
   disableRateLimit = false,
 } = {}) {
   const app = express();
@@ -55,9 +59,13 @@ export function createApp({
       predictSymptomsFn,
       extractEntitiesFn,
       generateLlmAssessmentFn,
+      chatWithGeminiFn,
+      explainMlWithGeminiFn,
       getMlModelInfoFn,
       getMlMetricsFn,
       extractOcrFn,
+      analyzeOcrFn,
+      confirmOcrFn,
       disableRateLimit,
     })
   );

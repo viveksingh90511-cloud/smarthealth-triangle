@@ -6,6 +6,7 @@ import { getTriageSession, verifyTriageSummary } from "../../api/triageApi.js";
 import { Badge, StatusBadge, UrgencyBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
+import { DashboardSkeleton } from "../../components/ui/Skeleton.jsx";
 import { EmptyState, ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -95,6 +96,10 @@ export default function PatientSummaryPage() {
           id: rep._id,
           fileName: rep.originalFileName,
           status: rep.verificationStatus,
+          panelType: rep.panelType || rep.documentType || "LAB",
+          averageConfidence: rep.averageConfidence,
+          verifiedTests: Array.isArray(rep.verifiedTests) ? rep.verifiedTests : [],
+          analysisSummary: rep.analysisResults?.overall_summary || null,
           ocrText: rep.patientVerifiedText || rep.rawOcrText || "Not provided / awaiting OCR entry",
         })),
       };
@@ -164,7 +169,7 @@ export default function PatientSummaryPage() {
   };
 
   if (loading) {
-    return <Card className="p-8 text-center text-sm text-slate-500">Loading patient triage summary...</Card>;
+    return <DashboardSkeleton />;
   }
 
   if (!isPreviewMode && error) {
@@ -175,6 +180,7 @@ export default function PatientSummaryPage() {
     return (
       <div className="space-y-6">
         <PageHeader
+          eyebrow="Clinician Handoff Review"
           title="Patient Summaries"
           subtitle="Select an assigned patient appointment to inspect their AI-labelled triage summary and medical reports."
         />
@@ -186,12 +192,12 @@ export default function PatientSummaryPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {candidateAppointments.map((apt) => (
-              <Card key={apt.id}>
+              <Card key={apt.id} hoverable>
                 <CardContent className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{apt.patientName}</p>
-                    <p className="text-xs text-slate-600">{apt.chiefComplaint || "Pre-consultation triage"}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">{apt.date} · {apt.slot}</p>
+                    <p className="text-sm font-bold text-[#102A43]">{apt.patientName}</p>
+                    <p className="text-xs text-[#64748B]">{apt.chiefComplaint || "Pre-consultation triage"}</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">{apt.date} · {apt.slot}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <UrgencyBadge urgency={apt.urgency} />
@@ -213,10 +219,11 @@ export default function PatientSummaryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Authorized Doctor Review"
         title={`Patient Triage Summary — ${summaryData.patientName}`}
         subtitle={`Session ${String(summaryData.sessionId).slice(-8)} · ${
           summaryData.patientAge ? `Age ${summaryData.patientAge} · ` : ""
-        }Authorized Doctor View`}
+        }Pre-Consultation Handoff`}
         action={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -236,9 +243,9 @@ export default function PatientSummaryPage() {
         }
       />
 
-      <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
-        <Bot className="h-4 w-4 shrink-0 text-sky-700" />
-        <span>
+      <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-[#E0F2FE]/70 px-5 py-3.5 text-xs text-[#102A43]">
+        <Bot className="h-5 w-5 shrink-0 text-[#2563EB]" />
+        <span className="leading-relaxed">
           <strong>AI-Generated Pre-Consultation Summary — Doctor Verification Required:</strong> Verify
           all symptoms, red flags, and medications directly with the patient during examination.
         </span>
@@ -251,23 +258,23 @@ export default function PatientSummaryPage() {
             action={<UrgencyBadge urgency={summaryData.urgency} />}
           />
           <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
+            <div className="sm:col-span-2 rounded-2xl bg-[#F5F8FC] p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Chief Complaint</p>
+              <p className="mt-1 font-bold text-[#102A43]">{summaryData.chiefComplaint}</p>
+            </div>
+            <div className="rounded-xl border border-slate-100 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Duration &amp; Severity</p>
+              <p className="mt-1 font-semibold text-[#172B4D]">{summaryData.duration} · {summaryData.severity}</p>
+            </div>
+            <div className="rounded-xl border border-slate-100 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Recommended Specialization</p>
+              <p className="mt-1 font-bold text-[#0D9488]">{summaryData.recommendedSpecialization}</p>
+            </div>
             <div className="sm:col-span-2">
-              <p className="text-xs font-semibold uppercase text-slate-500">Chief Complaint</p>
-              <p className="mt-1 font-medium text-slate-900">{summaryData.chiefComplaint}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Duration &amp; Severity</p>
-              <p className="mt-1 text-slate-700">{summaryData.duration} · {summaryData.severity}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Recommended Specialization</p>
-              <p className="mt-1 font-medium text-teal-700">{summaryData.recommendedSpecialization}</p>
-            </div>
-            <div className="sm:col-span-2">
-              <p className="text-xs font-semibold uppercase text-slate-500">Associated Symptoms</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Associated Symptoms</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {summaryData.extractedSymptoms.length === 0 ? (
-                  <span className="text-xs text-slate-500">Not provided</span>
+                  <span className="text-xs text-[#64748B]">Not provided</span>
                 ) : (
                   summaryData.extractedSymptoms.map((sym) => (
                     <Badge key={sym} tone="teal">{String(sym).replaceAll("_", " ")}</Badge>
@@ -276,49 +283,51 @@ export default function PatientSummaryPage() {
               </div>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Medical History</p>
-              <p className="mt-1 text-slate-700">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Medical History</p>
+              <p className="mt-1 text-xs text-[#172B4D]">
                 {summaryData.medicalHistory.join(", ") || "Not provided"}
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Current Medications</p>
-              <p className="mt-1 text-slate-700">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Current Medications</p>
+              <p className="mt-1 text-xs text-[#172B4D]">
                 {summaryData.currentMedications.join(", ") || "Not provided"}
               </p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-xs font-semibold uppercase text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                 Possible Conditions (ML Differential — Non-Diagnostic)
               </p>
               {summaryData.possibleConditions.length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500">Not provided / ML predictions unavailable</p>
+                <p className="mt-1 text-xs text-[#64748B]">Not provided / ML predictions unavailable</p>
               ) : (
-                <ul className="mt-1 list-disc pl-5 text-slate-700">
+                <ul className="mt-1.5 list-disc pl-5 text-xs space-y-1 text-[#172B4D]">
                   {summaryData.possibleConditions.map((c) => (
                     <li key={c.name}>
-                      {c.name} ({typeof c.score === "number" ? `${(c.score * 100).toFixed(1)}% · ` : ""}{c.relevance})
+                      <strong className="capitalize text-[#102A43]">{c.name}</strong> (
+                      {typeof c.score === "number" ? `${(c.score * 100).toFixed(1)}% · ` : ""}
+                      {c.relevance})
                     </li>
                   ))}
                 </ul>
               )}
             </div>
             <div className="sm:col-span-2">
-              <p className="mb-1 text-xs font-semibold uppercase text-slate-500">
-                Clinician-Editable AI Pre-Consultation Note
-              </p>
+              <label className="sht-label">Clinician-Editable AI Pre-Consultation Note</label>
               <textarea
                 rows={3}
                 value={editedSummary}
                 onChange={(e) => setEditedSummary(e.target.value)}
                 placeholder="Edit AI summary before marking clinician-verified..."
-                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-teal-500 focus:outline-none"
+                className="sht-input text-xs resize-y"
               />
             </div>
             {summaryData.unansweredQuestions.length > 0 && (
               <div className="sm:col-span-2">
-                <p className="text-xs font-semibold uppercase text-slate-500">Important Unanswered Questions</p>
-                <ul className="mt-1 list-disc pl-5 text-slate-700">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Important Unanswered Questions
+                </p>
+                <ul className="mt-1 list-disc pl-5 text-xs text-[#64748B]">
                   {summaryData.unansweredQuestions.map((q) => (
                     <li key={q}>{q}</li>
                   ))}
@@ -332,24 +341,39 @@ export default function PatientSummaryPage() {
           <CardHeader title="Uploaded Medical Reports" subtitle="OCR verification status shown clearly" />
           <CardContent className="space-y-3">
             {summaryData.reports.length === 0 ? (
-              <p className="text-xs text-slate-500">No medical reports uploaded by this patient.</p>
+              <p className="text-xs text-[#64748B]">No medical reports uploaded by this patient.</p>
             ) : (
               summaryData.reports.map((rep) => (
-                <div key={rep.id} className="space-y-1.5 rounded-lg border border-slate-200 p-3 text-xs">
+                <div key={rep.id} className="space-y-2 rounded-xl border border-slate-200/80 bg-[#F5F8FC] p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1 font-semibold text-slate-900">
-                      <FileText className="h-3.5 w-3.5 text-teal-600" />
+                    <span className="flex items-center gap-1.5 font-bold text-[#102A43]">
+                      <FileText className="h-3.5 w-3.5 text-[#0D9488]" />
                       {rep.fileName}
                     </span>
                     <StatusBadge status={rep.status} />
                   </div>
                   {rep.status !== "VERIFIED_BY_PATIENT" && (
-                    <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700">
-                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-amber-800">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
                       Unverified OCR extract — confirm values directly with patient
                     </p>
                   )}
-                  <pre className="whitespace-pre-wrap rounded bg-slate-50 p-2 font-mono text-[11px] text-slate-700">
+                  {Array.isArray(rep.verifiedTests) && rep.verifiedTests.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {rep.verifiedTests.map((vt, vIdx) => (
+                        <Badge
+                          key={`${vt.test_name}-${vIdx}`}
+                          tone={vt.status === "high" ? "red" : vt.status === "low" ? "amber" : vt.status === "normal" ? "emerald" : "slate"}
+                        >
+                          {vt.test_name}: {vt.value} {vt.unit || ""} ({String(vt.status || "").replaceAll("_", " ")})
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  {rep.analysisSummary && (
+                    <p className="text-[11px] text-[#64748B]">{rep.analysisSummary}</p>
+                  )}
+                  <pre className="whitespace-pre-wrap rounded-lg border border-slate-200/70 bg-white p-2.5 font-mono text-[11px] text-[#172B4D]">
                     {rep.ocrText}
                   </pre>
                 </div>

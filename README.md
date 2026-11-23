@@ -51,28 +51,28 @@ Smart-Health-Triagle/
 │   │   ├── context/              # AuthContext.jsx, ToastContext.jsx
 │   │   ├── features/triage/      # Multi-turn hook (live API + dev preview) & triage components
 │   │   ├── pages/                # public/*, patient/*, doctor/*, admin/*
-│   │   └── tests/                # app, authPages, triageChat, triageEngine, liveApiIntegration (31 tests)
+│   │   └── tests/                # app, authPages, triageChat, triageEngine, liveApiIntegration, ocrDashboard, geminiChatUi (33 tests)
 │   └── Dockerfile
 ├── backend/                      # Node.js + Express + Mongoose REST API
 │   ├── src/
 │   │   ├── config/               # db.js, env.js
 │   │   ├── controllers/          # auth, users, triage, doctors, appointments, reports, admin
-│   │   ├── middleware/           # auth.middleware.js, errorHandler.js, rateLimit.middleware.js
+│   │   ├── middleware/           # auth.middleware.js, errorHandler.js, rateLimit.middleware.js, uploadValidation.middleware.js
 │   │   ├── models/               # User, OtpVerification, RefreshToken, PatientProfile, Specialization, DoctorProfile, DoctorAvailability, TriageSession, ConversationMessage, TriageResult, Appointment, ConsultationNote, MedicalDocument
-│   │   ├── routes/               # Express routers mounted at /api/*
+│   │   ├── routes/               # Express routers mounted at /api/* (including /api/ocr/*)
 │   │   ├── seeds/                # seedUsers.js (12 specializations, 8 users, availability, sample records)
-│   │   └── services/             # ai/gemini, ml/mlClient, safety/safetyEngine, triage/{lexicon,conversationEngine,decisionEngine,specialistMapper}, auth/*, notifications/*
-│   ├── tests/                    # auth, health, triage, workflow (19 tests)
+│   │   └── services/             # ai/geminiService, ml/mlClient, ocr/ocrReport, safety/safetyEngine, triage/{lexicon,conversationEngine,naturalLanguageFallback,geminiTriageOrchestrator,decisionEngine,specialistMapper}, auth/*, notifications/*
+│   ├── tests/                    # auth, health, triage, workflow, ocr, geminiChat (24 tests across 6 suites)
 │   └── Dockerfile
 ├── ml-service/                   # Python + FastAPI ML & OCR microservice
 │   ├── app/
-│   │   ├── routers/              # health.py, predict.py, ocr.py
+│   │   ├── routers/              # health.py, predict.py, ocr.py (/api/ocr/* + /api/v1/*)
 │   │   ├── schemas/              # prediction.py
 │   │   ├── services/             # model_registry.py
 │   │   └── training/             # preprocess.py, eda.py, train_and_evaluate.py, optimize_and_explain.py
 │   ├── model_artifacts/          # triage_classifier.joblib + backups/*
-│   ├── ocr/                      # extractor.py (pypdf + OpenCV preprocessing + EasyOCR)
-│   ├── tests/                    # test_api.py (8 tests)
+│   ├── ocr/                      # preprocessing.py (PyMuPDF + OpenCV), parser.py, analyzer.py, ml_bridge.py, extractor.py
+│   ├── tests/                    # test_api.py, test_ocr_pipeline.py
 │   └── Dockerfile
 ├── datasets/                     # README, external MIT manifest, historical raw & processed CSVs
 ├── reports/                      # Phase 3–7 JSON/MD/CSV reports & matplotlib figures (01..08)
@@ -116,7 +116,7 @@ Open **http://localhost:5173**. Use **Local Seeded Accounts (Real JWT Login)** o
 - **Doctor (Pending Verification):** `sana.khan@gmail.com` / `Doctor@123`
 - **Admin:** `admin.demo@gmail.com` / `Admin@123`
 
-*(Note: Optional `GEMINI_API_KEY`, Gmail SMTP, and MSG91/Twilio credentials can be added in `backend/.env`; without them, safe deterministic EN/Hindi/Hinglish fallbacks and development OTP previews are active. On Windows hosts with App Control blocking `torchvision` `.pyd` files, `pypdf` PDF extraction works locally while EasyOCR image extraction runs inside the Linux Docker container.)*
+*(Note: Optional `GEMINI_API_KEY`, Gmail SMTP, and MSG91/Twilio credentials can be added in `backend/.env`; without them, safe deterministic EN/Hindi/Hinglish fallbacks and development OTP previews are active. The ML & OCR service runs `PyMuPDF` + `OpenCV` + `EasyOCR` in `ml-service/.venv` as well as in the Linux Docker container.)*
 
 ---
 
@@ -135,13 +135,13 @@ docker compose up --build
 ## Automated Tests & Build Verification
 
 ```bash
-# 1. Python ML & OCR Service (Pytest — 8 tests)
+# 1. Python ML & OCR Service (Pytest — 15 tests)
 cd ml-service && .\.venv\Scripts\python.exe -m pytest -v
 
-# 2. Node/Express Backend + MongoDB Integration (19 tests across 4 suites)
+# 2. Node/Express Backend + MongoDB Integration (24 tests across 6 suites)
 cd backend && npm test
 
-# 3. React Frontend Tests + Production Build (31 tests across 5 suites)
+# 3. React Frontend Tests + Production Build (33 tests across 7 suites)
 cd frontend && npm test && npm run build
 ```
 

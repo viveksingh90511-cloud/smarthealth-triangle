@@ -4,6 +4,7 @@ import { getMyDoctorProfile, getSpecializations, updateMyDoctorProfile } from ".
 import { StatusBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
+import { CardSkeleton } from "../../components/ui/Skeleton.jsx";
 import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -65,15 +66,15 @@ export default function DoctorProfileSettingsPage() {
     }
   }, [isPreviewMode, loadProfile]);
 
-  const onSubmit = async (formValues) => {
-    if (isPreviewMode) {
-      addToast({
-        type: "success",
-        title: "Doctor Profile Saved (Preview)",
-        message: "Saved locally in preview mode.",
-      });
-      return;
-    }
+    const onSubmit = async (formValues) => {
+      if (isPreviewMode) {
+        addToast({
+          type: "success",
+          title: "Doctor Profile Saved (Preview)",
+          message: "Saved locally in preview mode.",
+        });
+        return;
+      }
 
     setSaving(true);
     try {
@@ -94,62 +95,67 @@ export default function DoctorProfileSettingsPage() {
   };
 
   if (loading) {
-    return <Card className="mx-auto max-w-3xl p-8 text-center text-sm text-slate-500">Loading doctor profile...</Card>;
+    return (
+      <div className="mx-auto max-w-3xl">
+        <CardSkeleton lines={6} />
+      </div>
+    );
   }
 
   if (!isPreviewMode && error) {
     return <ErrorState title="Could not load doctor profile" message={error} onRetry={loadProfile} />;
   }
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title="Doctor Profile & Credentials"
-        subtitle="Manage specialization, clinic affiliation, consultation fee, and bio."
-        action={<StatusBadge status={verificationStatus} />}
-      />
+      return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader
+          eyebrow="Clinician Credentials"
+          title="Doctor Profile & Credentials"
+          subtitle="Manage specialization, clinic affiliation, consultation fee, and bio."
+          action={<StatusBadge status={verificationStatus} />}
+        />
 
-      <Card>
-        <CardHeader title="Professional Details" />
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Full Name</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("name")} />
+                    <Card>
+                      <CardHeader title="Professional Details" />
+                      <CardContent>
+                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
+                              <label className="sht-label">Full Name</label>
+                              <input className="sht-input" {...register("name")} />
+                            </div>
+                            <div>
+                              <label className="sht-label">Specialization</label>
+                              <select className="sht-select" {...register("specialization")}>
+                                {specs.map((s) => (
+                                  <option key={s.id || s._id || s.name} value={s.name}>{s.name}</option>
+                                ))}
+                              </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Specialization</label>
-                <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" {...register("specialization")}>
-                  {specs.map((s) => (
-                    <option key={s.id || s._id || s.name} value={s.name}>{s.name}</option>
-                  ))}
-                </select>
+                <label className="sht-label">Qualification</label>
+                <input className="sht-input" {...register("qualification")} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Qualification</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("qualification")} />
+                <label className="sht-label">Medical Registration No.</label>
+                <input className="sht-input" {...register("registrationNumber")} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Medical Registration No.</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("registrationNumber")} />
+                <label className="sht-label">Hospital / Clinic</label>
+                <input className="sht-input" {...register("hospital")} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Hospital / Clinic</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("hospital")} />
+                <label className="sht-label">City</label>
+                <input className="sht-input" {...register("city")} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">City</label>
-                <input className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("city")} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Consultation Fee (₹)</label>
-                <input type="number" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("consultationFee")} />
+                <label className="sht-label">Consultation Fee (₹)</label>
+                <input type="number" className="sht-input" {...register("consultationFee")} />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Biography</label>
-              <textarea rows={3} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("bio")} />
+              <label className="sht-label">Biography</label>
+              <textarea rows={3} className="sht-input resize-y" {...register("bio")} />
             </div>
             <Button type="submit" loading={saving}>Update Doctor Profile</Button>
           </form>

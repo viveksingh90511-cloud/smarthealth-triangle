@@ -1,12 +1,14 @@
 import React from "react";
 
 const TONES = {
-  slate: "bg-slate-100 text-slate-700 border-slate-200",
-  teal: "bg-teal-50 text-teal-700 border-teal-200",
-  sky: "bg-sky-50 text-sky-700 border-sky-200",
-  emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  amber: "bg-amber-50 text-amber-800 border-amber-200",
-  red: "bg-red-50 text-red-700 border-red-200",
+  slate: "bg-slate-100 text-[#64748B] border-slate-200/90",
+  teal: "bg-teal-50 text-[#0D9488] border-teal-200/90",
+  sky: "bg-[#E0F2FE] text-[#2563EB] border-sky-200/90",
+  blue: "bg-[#E0F2FE] text-[#2563EB] border-sky-200/90",
+  navy: "bg-[#102A43] text-white border-[#102A43]",
+  emerald: "bg-emerald-50 text-[#16A34A] border-emerald-200/90",
+  amber: "bg-amber-50 text-amber-800 border-amber-200/90",
+  red: "bg-red-50 text-[#DC2626] border-red-200/90",
 };
 
 export function Badge({ children, tone = "slate", className = "" }) {
@@ -42,6 +44,7 @@ const STATUS_TONES = {
   PENDING_VERIFICATION: "amber",
   CANCELLED: "red",
   REJECTED: "red",
+  SUSPENDED: "red",
 };
 
 export function StatusBadge({ status }) {

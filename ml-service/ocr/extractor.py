@@ -1,30 +1,38 @@
-"""Medical Report OCR Extraction Pipeline (OpenCV + EasyOCR + PDF Text).
+"""Medical Report OCR Orchestrator (PyMuPDF + OpenCV + EasyOCR + Analysis).
 
-Performs:
-1. Image preprocessing with OpenCV (grayscale conversion, denoising, CLAHE contrast
-   normalization, adaptive thresholding).
-2. Text extraction via EasyOCR for PNG/JPEG images (and pypdf for digital PDFs).
-3. Structured medical test parsing (test name, value, unit, reference range, report date,
-   and document type classification).
+Integrates:
+1. File validation (magic-byte + MIME/extension checks for PDF, PNG, JPG/JPEG).
+2. PyMuPDF digital PDF extraction + scanned PDF page rendering.
+3. OpenCV preprocessing (quality/blur analysis, resize, grayscale, deskewing,
+   denoising, CLAHE contrast enhancement, adaptive thresholding).
+4. Primary EasyOCR text extraction with spatial row grouping & dual-pass fallback.
+5. Structured non-fabricated lab parsing & validation (`ocr/parser.py`).
+6. Plain-language medical report interpretation (`ocr/analyzer.py`).
 
 Safety Policy:
-- OCR output is NEVER interpreted as a diagnosis and is NEVER automatically trusted.
-- Patient review and verification are mandatory before extracted fields inform medical history.
+- Automated OCR extraction is NEVER automatically trusted as a medical truth.
+- Reference ranges are NEVER invented when omitted from the uploaded document.
+- Unverified OCR extractions NEVER enter the ML prediction pipeline directly.
 """
 
 from __future__ import annotations
 
-import io
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
 import numpy as np
-from pypdf import PdfReader
+
+from ocr.analyzer import analyze_medical_parameters
+from ocr.parser import parse_medical_report
+from ocr.preprocessing import (
+    PYMUPDF_AVAILABLE,
+    extract_pdf_pages,
+    preprocess_medical_image,
+    validate_file_signature,
+)
 
 OCR_SAFETY_DISCLAIMER = (
     "Automated OCR extraction is NOT a medical diagnosis and is never automatically trusted. "
-    "You must verify and correct all extracted text and values before sharing with a doctor."
+    "You must verify and correct all extracted text and values before sharing with a doctor or running ML integration."
 )
 
 _READER_INSTANCE: Any = None
@@ -34,17 +42,23 @@ try:
     import easyocr  # type: ignore
 
     EASYOCR_AVAILABLE = True
-except Exception as exc:  # pragma: no cover - environment-specific DLL/WDAC guard
+except Exception as exc:  # pragma: no cover - environment-specific guard
     easyocr = None
     EASYOCR_AVAILABLE = False
     _EASYOCR_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
 
 
 def get_ocr_status() -> Dict[str, Any]:
-    """Report actual runtime OCR engine availability honestly."""
+    """Report actual runtime OCR and PDF engine availability honestly."""
+    pdf_part = "pymupdf" if PYMUPDF_AVAILABLE else "pypdf"
+    if EASYOCR_AVAILABLE:
+        engine = f"{pdf_part}+opencv+easyocr"
+    else:
+        engine = f"{pdf_part}+opencv (easyocr unavailable: {_EASYOCR_IMPORT_ERROR})"
     return {
         "ocr_ready": EASYOCR_AVAILABLE,
-        "ocr_engine": "easyocr+opencv+pypdf" if EASYOCR_AVAILABLE else f"opencv+pypdf (easyocr unavailable: {_EASYOCR_IMPORT_ERROR})",
+        "pymupdf_ready": PYMUPDF_AVAILABLE,
+        "ocr_engine": engine,
     }
 
 
@@ -57,163 +71,185 @@ def _get_easyocr_reader() -> Any:
     return _READER_INSTANCE
 
 
-def preprocess_image_bytes(image_bytes: bytes) -> Tuple[np.ndarray, np.ndarray]:
-    """Decode raw image bytes and apply OpenCV preprocessing for cleaner OCR."""
-    arr = np.frombuffer(image_bytes, dtype=np.uint8)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    if img is None:
-        raise ValueError("Unable to decode image file. Ensure it is a valid PNG or JPEG image.")
-
-    # Upscale small images (< 1000px width) to improve character recognition accuracy
-    height, width = img.shape[:2]
-    if width < 1000:
-        scale = min(2.0, 1200.0 / max(width, 1))
-        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    denoised = cv2.GaussianBlur(gray, (3, 3), 0)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    enhanced = clahe.apply(denoised)
-    thresh = cv2.adaptiveThreshold(
-        enhanced, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 11
-    )
-    return enhanced, thresh
-
-
-def classify_document_type(text: str) -> str:
-    lower = text.lower()
-    if any(k in lower for k in ["rx", "prescription", "tablet", "tab.", "capsule", "dosage", "twice daily", "bd", "od"]):
-        return "PRESCRIPTION"
-    if any(k in lower for k in ["complete blood count", "cbc", "hemoglobin", "wbc", "platelets", "hba1c", "glucose", "lipid", "reference", "creatinine", "tsh"]):
-        return "LAB_REPORT"
-    if any(k in lower for k in ["discharge summary", "admitted on", "discharge advice", "hospital course"]):
-        return "DISCHARGE_SUMMARY"
-    if any(k in lower for k in ["x-ray", "ct scan", "mri", "ultrasound", "radiology", "impression"]):
-        return "IMAGING_REPORT"
-    return "OTHER"
-
-
-def extract_report_date(text: str) -> Optional[str]:
-    patterns = [
-        r"\b(\d{4}-\d{2}-\d{2})\b",
-        r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b",
-        r"\b(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})\b",
-    ]
-    for pat in patterns:
-        m = re.search(pat, text, flags=re.IGNORECASE)
-        if m:
-            return m.group(1)
-    return None
-
-
-LAB_TEST_PATTERNS = [
-    ("Hemoglobin", r"(?:hemoglobin|haemoglobin|hb)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(g/dL|g/dl|gm/dl|g%)?", "12.0–17.5 g/dL"),
-    ("WBC Count", r"(?:wbc(?:\s+count)?|total\s+leukocyte\s+count|tlc)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)\s*(/uL|/mm3|cells/uL|10\^3/uL)?", "4,000–11,000 /uL"),
-    ("Platelets", r"(?:platelets?|platelet\s+count|plt)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)\s*(/uL|/mm3|lakh/uL|10\^3/uL)?", "150,000–450,000 /uL"),
-    ("RBC Count", r"(?:rbc(?:\s+count)?)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(million/uL|M/uL)?", "4.2–5.9 million/uL"),
-    ("Fasting Blood Glucose", r"(?:fasting\s+(?:blood\s+)?(?:glucose|sugar)|fbs|glucose)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(mg/dL|mg/dl|mmol/L)?", "70–99 mg/dL"),
-    ("HbA1c", r"(?:hba1c|glycated\s+hemoglobin)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(%)?", "< 5.7 %"),
-    ("Total Cholesterol", r"(?:total\s+cholesterol|cholesterol)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(mg/dL|mg/dl)?", "< 200 mg/dL"),
-    ("Serum Creatinine", r"(?:creatinine)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(mg/dL|mg/dl)?", "0.6–1.3 mg/dL"),
-    ("TSH", r"(?:tsh|thyroid\s+stimulating\s+hormone)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(uIU/mL|mIU/L)?", "0.4–4.0 mIU/L"),
-    ("Blood Pressure", r"(?:blood\s+pressure|bp)\s*[:\-]?\s*(\d{2,3}/\d{2,3})\s*(mmHg)?", "120/80 mmHg"),
-    ("SpO2", r"(?:spo2|oxygen\s+saturation)\s*[:\-]?\s*(\d{2,3})\s*(%)?", "95–100 %"),
-    ("FEV1", r"(?:fev1)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(%|L)?", ">= 80 % predicted"),
-    ("FVC", r"(?:fvc)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(%|L)?", ">= 80 % predicted"),
-]
-
-
-def parse_structured_medical_fields(raw_text: str) -> List[Dict[str, Optional[str]]]:
-    """Parse common lab test metrics, values, units, and reference ranges from extracted text."""
-    fields: List[Dict[str, Optional[str]]] = []
-    seen = set()
-
-    for label, pattern, default_ref in LAB_TEST_PATTERNS:
-        m = re.search(pattern, raw_text, flags=re.IGNORECASE)
-        if not m:
+def _group_easyocr_results_into_lines(detections: List[Any]) -> List[Tuple[str, float]]:
+    """Group EasyOCR bounding boxes into ordered horizontal reading lines with mean confidence."""
+    items: List[Dict[str, Any]] = []
+    for entry in detections or []:
+        if not isinstance(entry, (list, tuple)) or len(entry) < 3:
             continue
-        if label in seen:
+        bbox, text, conf = entry[0], entry[1], entry[2]
+        cleaned = str(text).strip()
+        if not cleaned:
             continue
-        seen.add(label)
-        val = m.group(1)
-        unit = m.group(2) if m.lastindex and m.lastindex >= 2 else None
-
-        # Check if an explicit "(Ref: ...)" range appears on the same line
-        line_start = raw_text.rfind("\n", 0, m.start()) + 1
-        line_end = raw_text.find("\n", m.end())
-        line = raw_text[line_start : line_end if line_end != -1 else len(raw_text)]
-        ref_match = re.search(r"\((?:ref(?:erence)?[:\s]*)?([^)]+)\)", line, flags=re.IGNORECASE)
-        ref_range = ref_match.group(1).strip() if ref_match else default_ref
-
-        fields.append(
+        xs = [float(pt[0]) for pt in bbox]
+        ys = [float(pt[1]) for pt in bbox]
+        y_min, y_max = min(ys), max(ys)
+        items.append(
             {
-                "test_name": label,
-                "value": val,
-                "unit": unit,
-                "reference_range": ref_range,
+                "text": cleaned,
+                "conf": float(conf),
+                "x_min": min(xs),
+                "y_center": 0.5 * (y_min + y_max),
+                "height": max(1.0, y_max - y_min),
             }
         )
 
-    return fields
+    if not items:
+        return []
+
+    items.sort(key=lambda it: (it["y_center"], it["x_min"]))
+    rows: List[List[Dict[str, Any]]] = []
+    for it in items:
+        placed = False
+        if rows:
+            last_row = rows[-1]
+            row_y = sum(r["y_center"] for r in last_row) / len(last_row)
+            row_h = max(r["height"] for r in last_row)
+            tolerance = max(10.0, 0.55 * max(row_h, it["height"]))
+            if abs(it["y_center"] - row_y) <= tolerance:
+                last_row.append(it)
+                placed = True
+        if not placed:
+            rows.append([it])
+
+    lines_with_conf: List[Tuple[str, float]] = []
+    for row in rows:
+        row.sort(key=lambda it: it["x_min"])
+        joined = " ".join(it["text"] for it in row).strip()
+        mean_conf = sum(it["conf"] for it in row) / len(row)
+        lines_with_conf.append((joined, round(mean_conf, 4)))
+    return lines_with_conf
 
 
-def extract_medical_document(file_bytes: bytes, filename: str, content_type: str) -> Dict[str, Any]:
-    """Run PDF text extraction or OpenCV+EasyOCR extraction on uploaded medical document."""
+def _run_easyocr_on_preprocessed(preproc: Dict[str, Any], reader: Any) -> Tuple[List[Tuple[str, float]], Optional[float]]:
+    """Run EasyOCR on CLAHE-enhanced image with adaptive-threshold fallback when weak."""
+    raw_primary = reader.readtext(preproc["enhanced_gray"], detail=1, paragraph=False)
+    lines_primary = _group_easyocr_results_into_lines(raw_primary)
+    conf_primary = float(np.mean([c for _, c in lines_primary])) if lines_primary else 0.0
+    alnum_primary = sum(ch.isalnum() for txt, _ in lines_primary for ch in txt)
+
+    if alnum_primary >= 15 and conf_primary >= 0.62 and len(lines_primary) >= 2:
+        return lines_primary, round(conf_primary, 4)
+
+    raw_thresh = reader.readtext(preproc["thresholded"], detail=1, paragraph=False)
+    lines_thresh = _group_easyocr_results_into_lines(raw_thresh)
+    conf_thresh = float(np.mean([c for _, c in lines_thresh])) if lines_thresh else 0.0
+    alnum_thresh = sum(ch.isalnum() for txt, _ in lines_thresh for ch in txt)
+
+    if alnum_thresh > alnum_primary or (alnum_thresh == alnum_primary and conf_thresh > conf_primary):
+        return lines_thresh, round(conf_thresh, 4) if lines_thresh else 0.0
+    return lines_primary, round(conf_primary, 4) if lines_primary else 0.0
+
+
+def extract_medical_document(file_bytes: bytes, filename: str, content_type: str = "") -> Dict[str, Any]:
+    """Validate, preprocess, OCR-extract, parse, and analyze a medical document (PDF/PNG/JPG)."""
+    doc_kind = validate_file_signature(file_bytes, filename=filename, content_type=content_type)
     warnings: List[str] = []
-    raw_text = ""
-    avg_conf: Optional[float] = None
+    all_lines_with_conf: List[Tuple[str, Optional[float]]] = []
+    image_quality: Optional[Dict[str, Any]] = None
+    preprocessing_steps: List[str] = []
+    ocr_used = False
+    ocr_available = True
     engine_used = "unknown"
 
-    is_pdf = content_type == "application/pdf" or filename.lower().endswith(".pdf")
-
-    if is_pdf:
-        engine_used = "pypdf"
-        reader = PdfReader(io.BytesIO(file_bytes))
-        pages_text = [(page.extract_text() or "").strip() for page in reader.pages]
-        raw_text = "\n\n".join(t for t in pages_text if t).strip()
-        if not raw_text:
+    if doc_kind == "pdf":
+        pdf_bundle = extract_pdf_pages(file_bytes)
+        pdf_engine = pdf_bundle["pdf_engine"]
+        engine_used = pdf_engine
+        if pdf_bundle["truncated"]:
             warnings.append(
-                "No embedded digital text found in PDF (scanned PDF). Please upload PNG/JPG pages or enter details manually."
+                f"PDF contains {pdf_bundle['total_pages']} pages; processed the first {len(pdf_bundle['pages'])} pages."
             )
-        else:
-            avg_conf = 1.0
+
+        scanned_pages_present = False
+        for page in pdf_bundle["pages"]:
+            digital_text = page["digital_text"]
+            if digital_text:
+                for line in digital_text.splitlines():
+                    if line.strip():
+                        all_lines_with_conf.append((line.strip(), 1.0))
+            if page["image_bytes"] is not None:
+                scanned_pages_present = True
+                preproc = preprocess_medical_image(page["image_bytes"])
+                if image_quality is None:
+                    image_quality = preproc["quality"]
+                preprocessing_steps = preproc["preprocessing_steps"]
+                warnings.extend(preproc["quality"]["warnings"])
+
+                reader = _get_easyocr_reader()
+                if reader is None:
+                    ocr_available = False
+                    warnings.append(
+                        f"EasyOCR engine is unavailable for scanned PDF page {page['page_number']} ({_EASYOCR_IMPORT_ERROR})."
+                    )
+                else:
+                    ocr_used = True
+                    page_lines, _ = _run_easyocr_on_preprocessed(preproc, reader)
+                    all_lines_with_conf.extend(page_lines)
+
+        if scanned_pages_present and ocr_used:
+            engine_used = f"{pdf_engine}+opencv+easyocr"
+        elif scanned_pages_present and not ocr_available:
+            engine_used = f"{pdf_engine}+opencv-only"
+
+        if not all_lines_with_conf:
+            warnings.append(
+                "No embedded or OCR-readable text was extracted from this PDF. Verify if the document is blank or enter values manually."
+            )
     else:
-        enhanced, _thresh = preprocess_image_bytes(file_bytes)
+        preproc = preprocess_medical_image(file_bytes)
+        image_quality = preproc["quality"]
+        preprocessing_steps = preproc["preprocessing_steps"]
+        warnings.extend(preproc["quality"]["warnings"])
+
         reader = _get_easyocr_reader()
         if reader is None:
+            ocr_available = False
             engine_used = "opencv-preprocessing-only"
             warnings.append(
                 f"EasyOCR engine is unavailable in this environment ({_EASYOCR_IMPORT_ERROR}). Please transcribe or verify manually."
             )
-            raw_text = ""
         else:
+            ocr_used = True
             engine_used = "opencv+easyocr"
-            # Run EasyOCR on OpenCV contrast-enhanced grayscale image
-            results = reader.readtext(enhanced, detail=1, paragraph=False)
-            lines: List[str] = []
-            confs: List[float] = []
-            for _bbox, text, conf in results:
-                cleaned = str(text).strip()
-                if cleaned:
-                    lines.append(cleaned)
-                    confs.append(float(conf))
-            raw_text = "\n".join(lines).strip()
-            avg_conf = round(float(np.mean(confs)), 4) if confs else 0.0
-            if not raw_text:
+            page_lines, _ = _run_easyocr_on_preprocessed(preproc, reader)
+            all_lines_with_conf.extend(page_lines)
+            if not page_lines:
                 warnings.append("No readable text detected by EasyOCR in the uploaded image.")
 
-    doc_type = classify_document_type(raw_text) if raw_text else "OTHER"
-    report_date = extract_report_date(raw_text) if raw_text else None
-    structured = parse_structured_medical_fields(raw_text) if raw_text else []
+    raw_text = "\n".join(txt for txt, _ in all_lines_with_conf).strip()
+    conf_vals = [float(c) for _, c in all_lines_with_conf if c is not None]
+    avg_conf: Optional[float] = round(float(np.mean(conf_vals)), 4) if conf_vals else (0.0 if ocr_used else None)
+
+    parsed = parse_medical_report(
+        raw_text,
+        line_confidences=[(txt, float(c)) for txt, c in all_lines_with_conf if c is not None] or None,
+    )
+    analysis = analyze_medical_parameters(parsed["tests"])
+
+    combined_warnings: List[str] = []
+    for w in [*warnings, *parsed["warnings"]]:
+        if w and w not in combined_warnings:
+            combined_warnings.append(w)
 
     return {
         "ocr_engine": engine_used,
-        "ocr_available": True if is_pdf or EASYOCR_AVAILABLE else False,
-        "document_type": doc_type,
-        "report_date": report_date,
+        "ocr_available": ocr_available if doc_kind == "pdf" else EASYOCR_AVAILABLE,
+        "document_type": parsed["document_type"],
+        "panel_type": parsed["panel_type"],
+        "report_date": parsed["report_date"],
+        "patient_name": parsed["patient_name"],
+        "patient_info": parsed["patient_info"],
+        "lab_info": parsed["lab_info"],
         "raw_text": raw_text,
         "average_confidence": avg_conf,
-        "structured_fields": structured,
-        "warnings": warnings,
+        "low_confidence_warning": parsed["low_confidence_warning"],
+        "image_quality": image_quality,
+        "preprocessing_steps": preprocessing_steps,
+        "tests": parsed["tests"],
+        "structured_fields": parsed["structured_fields"],
+        "validation_summary": parsed["validation_summary"],
+        "analysis": analysis,
+        "warnings": combined_warnings,
         "safety_disclaimer": OCR_SAFETY_DISCLAIMER,
     }

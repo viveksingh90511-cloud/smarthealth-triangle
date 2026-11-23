@@ -8,28 +8,30 @@ export default function EmergencyAdvisoryBanner({ triggeredRules = [] }) {
 
   return (
     <div
-      className="rounded-xl border-2 border-red-500 bg-red-50 p-4 text-red-900 shadow-sm"
+      className="animate-fade-in-up rounded-2xl border-2 border-[#DC2626] bg-red-50 p-5 text-red-950 shadow-md"
       role="alert"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-600" />
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DC2626] text-white">
+            <ShieldAlert className="h-5 w-5" />
+          </div>
           <div className="space-y-1.5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-red-800">
-              Emergency Safety Engine Triggered — Immediate Care Advised
-            </h3>
-            <p className="text-xs leading-relaxed">
-              Ordinary triage questions have stopped so emergency care is never delayed. Please{" "}
-              <strong>{EMERGENCY_NUMBERS_TEXT}</strong>.
-            </p>
-            {triggeredRules.length > 0 && (
-              <p className="text-xs text-red-800">
+              <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#DC2626]">
+                Emergency Safety Engine Triggered — Immediate Care Advised
+              </h3>
+              <p className="text-xs leading-relaxed">
+                Ordinary triage questions have stopped so emergency care is never delayed. Please{" "}
+                <strong>{EMERGENCY_NUMBERS_TEXT}</strong>.
+              </p>
+              {triggeredRules.length > 0 && (
+              <p className="text-xs text-red-900">
                 <strong>Triggered rules:</strong>{" "}
                 {triggeredRules.map((r) => `${r.ruleId}: ${r.label}`).join(" · ")}
               </p>
             )}
             {suicideRule && (
-              <p className="rounded-md border border-red-300 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-red-900">
+              <p className="rounded-xl border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-900">
                 {suicideRule.action}
               </p>
             )}
@@ -40,6 +42,6 @@ export default function EmergencyAdvisoryBanner({ triggeredRules = [] }) {
           Urgency: EMERGENCY
         </Badge>
       </div>
-    </div>
-  );
+        </div>
+        );
 }

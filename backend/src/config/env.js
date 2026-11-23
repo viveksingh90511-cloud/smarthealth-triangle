@@ -61,6 +61,8 @@ export const env = {
   llmProvider: process.env.LLM_PROVIDER || "gemini",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 12000),
+  geminiMaxRetries: Number(process.env.GEMINI_MAX_RETRIES || 2),
   mlServiceUrl: (process.env.ML_SERVICE_URL || "http://localhost:8000").replace(/\/$/, ""),
   mlTimeoutMs: Number(process.env.ML_TIMEOUT_MS || 8000),
   uploadDir: process.env.UPLOAD_DIR || "uploads",

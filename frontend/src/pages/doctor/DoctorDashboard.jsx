@@ -6,6 +6,7 @@ import { getDashboardSummary } from "../../api/appointmentsApi.js";
 import { StatusBadge, UrgencyBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
+import { DashboardSkeleton } from "../../components/ui/Skeleton.jsx";
 import StatCard from "../../components/ui/StatCard.jsx";
 import { ErrorState, PageHeader } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -53,14 +54,6 @@ export default function DoctorDashboard() {
     }
   }, [isPreviewMode, loadDashboard]);
 
-  if (loading) {
-    return <Card className="p-8 text-center text-sm text-slate-500">Loading doctor dashboard...</Card>;
-  }
-
-  if (!isPreviewMode && error) {
-    return <ErrorState title="Could not load dashboard" message={error} onRetry={loadDashboard} />;
-  }
-
   const stats = data?.stats || {};
   const queue = data?.queue || [];
   const urgencyDistribution = data?.urgencyDistribution || [];
@@ -68,6 +61,7 @@ export default function DoctorDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Clinician Workspace"
         title="Doctor Clinical Dashboard"
         subtitle="Review pre-consultation AI triage summaries, manage appointments, and update availability."
         action={
@@ -77,103 +71,116 @@ export default function DoctorDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Scheduled Visits"
-          value={stats.scheduledCount ?? 0}
-          helper="Active upcoming queue"
-          icon={Calendar}
-          accent="teal"
-        />
-        <StatCard
-          label="Pending Summaries"
-          value={stats.pendingSummariesCount ?? 0}
-          helper="Awaiting doctor verification"
-          icon={ClipboardCheck}
-          accent="amber"
-        />
-        <StatCard
-          label="Completed Visits"
-          value={stats.completedCount ?? 0}
-          helper={isPreviewMode ? "Mock preview count" : "Live database count"}
-          icon={Users}
-          accent="sky"
-        />
-        <StatCard
-          label="Next Slot"
-          value={stats.nextSlot || "None"}
-          helper={stats.nextPatient || "No upcoming visits"}
-          icon={Clock}
-          accent="red"
-        />
-      </div>
+      {loading ? (
+        <DashboardSkeleton />
+      ) : !isPreviewMode && error ? (
+        <ErrorState title="Could not load dashboard" message={error} onRetry={loadDashboard} />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Scheduled Visits"
+              value={stats.scheduledCount ?? 0}
+              helper="Active upcoming queue"
+              icon={Calendar}
+              accent="teal"
+            />
+            <StatCard
+              label="Pending Summaries"
+              value={stats.pendingSummariesCount ?? 0}
+              helper="Awaiting doctor verification"
+              icon={ClipboardCheck}
+              accent="amber"
+            />
+            <StatCard
+              label="Completed Visits"
+              value={stats.completedCount ?? 0}
+              helper={isPreviewMode ? "Mock preview count" : "Live database count"}
+              icon={Users}
+              accent="sky"
+            />
+            <StatCard
+              label="Next Slot"
+              value={stats.nextSlot || "None"}
+              helper={stats.nextPatient || "No upcoming visits"}
+              icon={Clock}
+              accent="red"
+            />
+          </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Priority Patient Queue"
-            subtitle="Click Summary to inspect AI-labelled symptoms and verify clinical details"
-          />
-          <CardContent className="divide-y divide-slate-100 p-0">
-            {queue.length === 0 ? (
-              <p className="px-5 py-6 text-center text-xs text-slate-500">No appointments in your queue yet.</p>
-            ) : (
-              queue.map((apt) => (
-                <div key={apt.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {apt.patientName}{" "}
-                      {apt.patientAge ? (
-                        <span className="font-normal text-slate-500">({apt.patientAge}y)</span>
-                      ) : null}
-                    </p>
-                    <p className="text-xs text-slate-600">{apt.chiefComplaint || "Pre-consultation visit"}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">{apt.date} · {apt.slot}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <UrgencyBadge urgency={apt.urgency} />
-                    <StatusBadge status={apt.status} />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!isPreviewMode && !apt.triageSessionId}
-                      onClick={() =>
-                        navigate(apt.triageSessionId ? `/doctor/patients/${apt.triageSessionId}` : "/doctor/patients")
-                      }
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader
+                title="Priority Patient Queue"
+                subtitle="Click Summary to inspect AI-labelled symptoms and verify clinical details"
+              />
+              <CardContent className="divide-y divide-slate-100 p-0">
+                {queue.length === 0 ? (
+                  <p className="px-6 py-8 text-center text-xs text-[#64748B]">
+                    No appointments in your queue yet.
+                  </p>
+                ) : (
+                  queue.map((apt) => (
+                    <div
+                      key={apt.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition hover:bg-[#F5F8FC]"
                     >
-                      Summary
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+                      <div>
+                        <p className="text-sm font-bold text-[#102A43]">
+                          {apt.patientName}{" "}
+                          {apt.patientAge ? (
+                            <span className="font-normal text-[#64748B]">({apt.patientAge}y)</span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-[#172B4D]">{apt.chiefComplaint || "Pre-consultation visit"}</p>
+                        <p className="mt-0.5 text-[11px] text-[#64748B]">{apt.date} · {apt.slot}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <UrgencyBadge urgency={apt.urgency} />
+                        <StatusBadge status={apt.status} />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!isPreviewMode && !apt.triageSessionId}
+                          onClick={() =>
+                            navigate(apt.triageSessionId ? `/doctor/patients/${apt.triageSessionId}` : "/doctor/patients")
+                          }
+                        >
+                          Summary
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader
-            title="Triage Urgency Mix"
-            subtitle={isPreviewMode ? "Pre-triaged patient volume (mock)" : "Live patient urgency distribution"}
-          />
-          <CardContent>
-            <div className="h-60 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={urgencyDistribution} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis dataKey="name" type="category" width={85} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="count" radius={[0, 6, 6, 0]}>
-                    {urgencyDistribution.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            <Card>
+              <CardHeader
+                title="Triage Urgency Mix"
+                subtitle={isPreviewMode ? "Pre-triaged patient volume (mock)" : "Live patient urgency distribution"}
+              />
+              <CardContent>
+                <div className="h-60 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={urgencyDistribution} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <YAxis dataKey="name" type="category" width={85} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" radius={[0, 6, 6, 0]}>
+                        {urgencyDistribution.map((entry) => (
+                          <Cell key={entry.name} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -74,6 +74,17 @@ function formatList(items, conj = "or") {
   return `${items.slice(0, -1).join(", ")}, ${conj} ${items[items.length - 1]}`;
 }
 
+const CLAUSE_PATTERN_SYMPTOMS = [
+  { key: "sharp_abdominal_pain", re: /\b(?:pet|pait|stomach|abdomen|abdominal|belly|tummy)\b.*\b(?:dard|pain|ache|dukh|hurting|hurts)\b/i },
+  { key: "stomach_bloating", re: /\b(?:pet|pait|stomach|abdomen)\b.*\b(?:gas|bloating|bloated|phool)\b/i },
+  { key: "headache", re: /\b(?:sir|sar|head|forehead)\b.*\b(?:dard|pain|ache|dukh|hurting|hurts)\b/i },
+  { key: "sharp_chest_pain", re: /\b(?:chest|seene|seena)\b.*\b(?:dard|pain|ache|dukh|hurting|hurts)\b/i },
+  { key: "chest_tightness", re: /\b(?:chest|seene|seena)\b.*\b(?:heavy|bharipan|tight|tightness|jakdan)\b/i },
+  { key: "sore_throat", re: /\b(?:gala|gale|throat)\b.*\b(?:dard|pain|kharab|kharash|kharaash|hurting|sore)\b/i },
+  { key: "back_pain", re: /\b(?:kamar|back)\b.*\b(?:dard|pain|ache|dukh|hurting)\b/i },
+  { key: "ear_pain", re: /\b(?:kaan|ear)\b.*\b(?:dard|pain|ache|dukh|hurting)\b/i },
+];
+
 export function extractSymptoms(norm) {
   const presentSet = new Set();
   const deniedSet = new Set();
@@ -87,6 +98,17 @@ export function extractSymptoms(norm) {
       } else {
         deniedSet.delete(sym.key);
         presentSet.add(sym.key);
+      }
+    }
+    for (const pat of CLAUSE_PATTERN_SYMPTOMS) {
+      const m = clause.match(pat.re);
+      if (!m) continue;
+      if (NEGATION_TOKENS.some((neg) => containsPhrase(clause, neg))) {
+        presentSet.delete(pat.key);
+        deniedSet.add(pat.key);
+      } else {
+        deniedSet.delete(pat.key);
+        presentSet.add(pat.key);
       }
     }
   }

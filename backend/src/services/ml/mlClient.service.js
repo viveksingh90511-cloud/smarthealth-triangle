@@ -151,19 +151,66 @@ export async function extractDocumentOcr({ buffer, filename, mimeType }) {
     form.append("file", blob, filename || "medical_report");
 
     const response = await fetchWithTimeout(
-      `${env.mlServiceUrl}/api/v1/ocr/extract`,
+      `${env.mlServiceUrl}/api/ocr/upload`,
       {
         method: "POST",
         body: form,
       },
-      Math.max(env.mlTimeoutMs, 25000)
+      Math.max(env.mlTimeoutMs, 60000)
     );
 
     if (!response.ok) {
       const errBody = await response.json().catch(() => ({}));
       return {
         available: false,
+        ocr_available: false,
+        httpStatus: response.status,
         error: errBody.detail || `OCR service HTTP ${response.status}`,
+      };
+    }
+
+    const data = await response.json();
+    return { available: true, httpStatus: response.status, ...data };
+  } catch (err) {
+    return {
+      available: false,
+      ocr_available: false,
+      httpStatus: 503,
+      error: err.name === "TimeoutError" ? "OCR service request timed out." : err.message,
+    };
+  }
+}
+
+export async function analyzeOcrParameters({
+  tests = [],
+  isVerified = false,
+  ocrConfidence = null,
+  symptoms = null,
+  topK = 5,
+}) {
+  try {
+    const response = await fetchWithTimeout(
+      `${env.mlServiceUrl}/api/ocr/analyze`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tests,
+          is_verified: Boolean(isVerified),
+          ocr_confidence: ocrConfidence,
+          symptoms: Array.isArray(symptoms) && symptoms.length > 0 ? symptoms : null,
+          top_k: topK,
+        }),
+      },
+      Math.max(env.mlTimeoutMs, 15000)
+    );
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({}));
+      return {
+        available: false,
+        httpStatus: response.status,
+        error: errBody.detail || `OCR analysis HTTP ${response.status}`,
       };
     }
 
@@ -172,7 +219,54 @@ export async function extractDocumentOcr({ buffer, filename, mimeType }) {
   } catch (err) {
     return {
       available: false,
-      error: err.name === "TimeoutError" ? "OCR service request timed out." : err.message,
+      httpStatus: 503,
+      error: err.name === "TimeoutError" ? "OCR analysis timed out." : err.message,
+    };
+  }
+}
+
+export async function confirmOcrParameters({
+  reportId = null,
+  verifiedText = "",
+  tests = [],
+  ocrConfidence = null,
+  symptoms = null,
+  topK = 5,
+}) {
+  try {
+    const response = await fetchWithTimeout(
+      `${env.mlServiceUrl}/api/ocr/confirm`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          report_id: reportId,
+          verified_text: verifiedText || null,
+          tests,
+          ocr_confidence: ocrConfidence,
+          symptoms: Array.isArray(symptoms) && symptoms.length > 0 ? symptoms : null,
+          top_k: topK,
+        }),
+      },
+      Math.max(env.mlTimeoutMs, 15000)
+    );
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({}));
+      return {
+        available: false,
+        httpStatus: response.status,
+        error: errBody.detail || `OCR confirmation HTTP ${response.status}`,
+      };
+    }
+
+    const data = await response.json();
+    return { available: true, ...data };
+  } catch (err) {
+    return {
+      available: false,
+      httpStatus: 503,
+      error: err.name === "TimeoutError" ? "OCR confirmation timed out." : err.message,
     };
   }
 }
