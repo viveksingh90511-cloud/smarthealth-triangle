@@ -3,6 +3,7 @@ services:
     name: smart-health-triage-ml
     runtime: docker
     rootDir: ml-service
+    dockerfilePath: ./Dockerfile.render
     plan: free
     healthCheckPath: /api/v1/health
     envVars:
