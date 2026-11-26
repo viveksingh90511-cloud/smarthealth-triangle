@@ -122,25 +122,36 @@ export default function DashboardLayout() {
     },
     ...(role === "PATIENT"
       ? [
-        {
-          title: "Verify Uploaded OCR Reports",
-          detail: "Review and confirm lab extracts in Medical Reports before sharing.",
-          to: "/patient/reports",
-        },
-      ]
+          {
+            title: "Verify Uploaded OCR Reports",
+            detail: "Review and confirm lab extracts in Medical Reports before sharing.",
+            to: "/patient/reports",
+          },
+        ]
       : []),
   ];
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#102A43] text-slate-200">
-      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#060D1E] via-[#0B1730] to-[#081226] text-slate-200">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#4F46E5]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-12 -left-16 h-44 w-44 rounded-full bg-[#06B6D4]/15 blur-3xl"
+      />
+
+      <div className="relative flex h-16 items-center justify-between border-b border-white/10 px-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-[0_6px_16px_-4px_rgba(6,182,212,0.55)]">
             <HeartPulse className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-sm font-extrabold text-white">Smart Health</p>
-            <p className="text-[11px] font-semibold tracking-wide text-teal-300">{role} Portal</p>
+            <p className="font-[var(--font-display)] text-sm font-extrabold text-white">
+              Smart Health
+            </p>
+            <p className="text-[11px] font-semibold tracking-wide text-cyan-300">{role} Portal</p>
           </div>
         </div>
         <button
@@ -153,29 +164,30 @@ export default function DashboardLayout() {
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
+      <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-5">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 ${isActive
-                ? "bg-gradient-to-r from-[#0D9488] to-[#2563EB]/90 text-white shadow-sm"
-                : "text-slate-300 hover:bg-white/8 hover:text-white"
+              `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
+                isActive
+                  ? "bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.55)]"
+                  : "text-slate-300 hover:translate-x-0.5 hover:bg-white/8 hover:text-white"
               }`
             }
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            <Icon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
             <span className="truncate">{label}</span>
           </NavLink>
         ))}
       </nav>
 
-      <div className="border-t border-white/10 p-4">
+      <div className="relative border-t border-white/10 bg-black/20 p-4 backdrop-blur-sm">
         {isPreviewMode ? (
           <div className="mb-3">
-            <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+            <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
               Phase 1 Role Preview
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -184,10 +196,11 @@ export default function DashboardLayout() {
                   key={r}
                   type="button"
                   onClick={() => handleSwitchRole(r)}
-                  className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${role === r
-                      ? "bg-[#0D9488] text-white shadow-xs"
+                  className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                    role === r
+                      ? "bg-gradient-to-r from-[#0D9488] to-[#06B6D4] text-white shadow-xs"
                       : "bg-white/10 text-slate-300 hover:bg-white/15 hover:text-white"
-                    }`}
+                  }`}
                 >
                   {r.slice(0, 3)}
                 </button>
@@ -195,8 +208,8 @@ export default function DashboardLayout() {
             </div>
           </div>
         ) : (
-          <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-white/8 px-3 py-2.5 text-xs">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D9488] text-xs font-bold text-white">
+          <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 px-3 py-2.5 text-xs">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-[#06B6D4] text-xs font-bold text-white shadow-xs">
               {getInitials(user?.name)}
             </div>
             <div className="min-w-0">
@@ -209,7 +222,7 @@ export default function DashboardLayout() {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/12 hover:text-white"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/30 hover:bg-white/12 hover:text-white"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign Out
@@ -219,14 +232,18 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F5F8FC] text-[#172B4D]">
-      <aside className="hidden w-68 shrink-0 shadow-lg lg:block">{sidebarContent}</aside>
+    <div className="sht-mesh-light flex min-h-screen text-[#172B4D]">
+      <aside className="hidden w-68 shrink-0 border-r border-slate-200/40 shadow-2xl lg:block">
+        {sidebarContent}
+      </aside>
 
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="w-68 max-w-[82vw] shrink-0 shadow-2xl">{sidebarContent}</div>
+          <div className="animate-fade-in w-68 max-w-[82vw] shrink-0 shadow-2xl">
+            {sidebarContent}
+          </div>
           <div
-            className="flex-1 bg-[#102A43]/60 backdrop-blur-xs"
+            className="flex-1 bg-[#060D1E]/65 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
@@ -234,18 +251,18 @@ export default function DashboardLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/82 px-4 backdrop-blur-xl shadow-[0_4px_20px_-10px_rgba(6,13,30,0.08)] sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F5F8FC] hover:text-[#102A43] lg:hidden"
+              className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F4F7FC] hover:text-[#102A43] lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2.5">
-              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#E0F2FE] text-xs font-bold text-[#2563EB] sm:flex">
+              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#4F46E5]/15 to-[#06B6D4]/20 text-xs font-bold text-[#4F46E5] ring-1 ring-indigo-200/70 sm:flex">
                 {getInitials(user?.name)}
               </div>
               <span className="text-sm font-bold text-[#102A43]">
@@ -271,14 +288,14 @@ export default function DashboardLayout() {
                 type="button"
                 aria-label="Notifications"
                 onClick={() => setNotifOpen((p) => !p)}
-                className="relative rounded-xl border border-slate-200 bg-white p-2 text-[#64748B] transition hover:bg-[#F5F8FC] hover:text-[#102A43]"
+                className="relative rounded-xl border border-slate-200/90 bg-white/90 p-2 text-[#64748B] transition hover:border-indigo-200 hover:bg-[#F4F7FC] hover:text-[#102A43]"
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#0D9488]" />
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#06B6D4] ring-2 ring-white" />
               </button>
 
               {notifOpen && (
-                <div className="animate-fade-in-up absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:w-80">
+                <div className="animate-slide-down absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-[0_20px_50px_-12px_rgba(6,13,30,0.22)] backdrop-blur-xl sm:w-80">
                   <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     Clinical &amp; Safety Reminders
                   </p>
@@ -291,10 +308,12 @@ export default function DashboardLayout() {
                           setNotifOpen(false);
                           if (n.to) navigate(n.to);
                         }}
-                        className="w-full rounded-xl p-2.5 text-left transition hover:bg-[#F5F8FC]"
+                        className="w-full rounded-xl p-2.5 text-left transition hover:bg-[#F4F7FC]"
                       >
                         <p className="text-xs font-semibold text-[#102A43]">{n.title}</p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#64748B]">{n.detail}</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#64748B]">
+                          {n.detail}
+                        </p>
                       </button>
                     ))}
                   </div>
@@ -304,12 +323,13 @@ export default function DashboardLayout() {
 
             <Badge tone={apiOnline === true ? "emerald" : apiOnline === false ? "amber" : "slate"}>
               <span
-                className={`h-1.5 w-1.5 rounded-full ${apiOnline === true
-                    ? "bg-[#16A34A]"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  apiOnline === true
+                    ? "bg-[#16A34A] shadow-[0_0_6px_#16A34A]"
                     : apiOnline === false
                       ? "bg-[#F59E0B]"
                       : "bg-slate-400"
-                  }`}
+                }`}
               />
               API: {apiOnline === true ? "Connected" : apiOnline === false ? "Offline" : "Checking"}
             </Badge>
@@ -319,11 +339,13 @@ export default function DashboardLayout() {
                 Verified
               </Badge>
             )}
-            <Badge tone="teal" className="hidden md:inline-flex">{role}</Badge>
+            <Badge tone="teal" className="hidden md:inline-flex">
+              {role}
+            </Badge>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 animate-fade-in-up">
+        <main className="animate-fade-in-up mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
           {isPreviewMode && <DemoDataBanner />}
           <Outlet />
         </main>

@@ -145,12 +145,16 @@ export default function TriageChatPage() {
       {isEmergency && <EmergencyAdvisoryBanner triggeredRules={state.safety.triggeredRules} />}
 
           <div className="grid gap-6 lg:grid-cols-12">
-            <Card className="flex h-[640px] flex-col overflow-hidden lg:col-span-8">
+            <Card className="flex h-[640px] flex-col overflow-hidden border-indigo-200/60 shadow-[0_20px_50px_-16px_rgba(6,13,30,0.16)] lg:col-span-8">
+              <span
+                aria-hidden="true"
+                className="block h-[2px] w-full bg-gradient-to-r from-[#4F46E5] via-[#06B6D4] to-[#0D9488]"
+              />
               <CardHeader
-                className="bg-gradient-to-r from-[#102A43]/[0.03] to-[#0D9488]/[0.04]"
+                className="bg-gradient-to-r from-[#060D1E]/[0.04] via-[#4F46E5]/[0.04] to-[#06B6D4]/[0.06]"
                 title={
-                  <span className="flex items-center gap-2">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#102A43] text-white">
+                  <span className="flex items-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#060D1E] via-[#4F46E5] to-[#06B6D4] text-white shadow-sm">
                       <Bot className="h-4 w-4" />
                     </span>
                     Live Triage Conversation
