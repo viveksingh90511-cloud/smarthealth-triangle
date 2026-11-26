@@ -4,6 +4,9 @@
   "description": "Node.js + Express REST API for Smart Health Triage with MongoDB & Multi-Factor Auth",
   "type": "module",
   "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",

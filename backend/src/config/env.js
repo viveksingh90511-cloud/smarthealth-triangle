@@ -74,4 +74,13 @@ export function assertProductionSecrets() {
   if (missing.length > 0) {
     throw new Error(`Missing required production environment variables: ${missing.join(", ")}`);
   }
+  const uri = String(process.env.MONGODB_URI || "").trim();
+  if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
+    throw new Error(
+      "MONGODB_URI must start with mongodb:// or mongodb+srv:// (copy it from MongoDB Atlas > Connect > Drivers, without quotes or spaces)."
+    );
+  }
+  if (/127\.0\.0\.1|localhost/.test(uri)) {
+    throw new Error("MONGODB_URI points to localhost; use your MongoDB Atlas mongodb+srv:// URI in production.");
+  }
 }
