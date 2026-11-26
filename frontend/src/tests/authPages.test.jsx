@@ -40,12 +40,11 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     vi.clearAllMocks();
   });
 
-  it("validates registration inputs and navigates to Email OTP page on success", async () => {
+  it("validates registration inputs and navigates directly to Sign In on success", async () => {
     authApi.registerUser.mockResolvedValueOnce({
       user: { email: "aarav@gmail.com" },
-      nextStep: "VERIFY_EMAIL",
-      resendCooldownSeconds: 60,
-      delivery: { mode: "development", provider: "nodemailer-smtp", message: "Dev mode active", devOtpPreview: "123456" },
+      nextStep: "LOGIN",
+      message: "Registration successful! You can now sign in.",
     });
 
     render(
@@ -59,12 +58,11 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     fireEvent.change(screen.getByLabelText(/^Password \*/i), { target: { value: "Password@123" } });
     fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: "Password@123" } });
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: /Create Account & Send Email OTP/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Create Account$/i }));
 
     expect(
-      await screen.findByRole("heading", { name: /Verify your Gmail address/i })
+      await screen.findByRole("heading", { name: /Sign in to Smart Health Triage/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Development Mode/i)).toBeInTheDocument();
   });
 
   it("verifies email OTP, activates account immediately, and proceeds to Sign In", async () => {
@@ -101,11 +99,10 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     ).toBeInTheDocument();
   });
 
-  it("toggles password visibility, handles unverified login errors, and signs in verified users", async () => {
-    const unverifiedErr = new Error("Please verify your email address before signing in.");
-    unverifiedErr.code = "EMAIL_NOT_VERIFIED";
-    unverifiedErr.email = "aarav@gmail.com";
-    authApi.loginUser.mockRejectedValueOnce(unverifiedErr);
+  it("toggles password visibility and signs in registered users", async () => {
+    const badCredsErr = new Error("Invalid email or password.");
+    badCredsErr.code = "INVALID_CREDENTIALS";
+    authApi.loginUser.mockRejectedValueOnce(badCredsErr);
 
     render(
       <MemoryRouter initialEntries={["/login"]} future={ROUTER_FUTURE}>
@@ -123,7 +120,7 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     fireEvent.change(passwordInput, { target: { value: "Password@123" } });
     fireEvent.click(within(main).getByRole("button", { name: /^Sign In$/i }));
 
-    expect(await screen.findByRole("button", { name: /Complete Email OTP Verification/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Invalid email or password\./i)).toBeInTheDocument();
 
     authApi.loginUser.mockResolvedValueOnce({
       accessToken: "jwt-access-token",

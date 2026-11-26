@@ -44,13 +44,6 @@ export default function LoginPage() {
       navigate(`/${user.role.toLowerCase()}/dashboard`);
     } catch (err) {
       setServerError(err.message || "Unable to sign in.");
-      if (err.code === "EMAIL_NOT_VERIFIED") {
-        setUnverifiedAction({
-          label: "Complete Email OTP Verification",
-          path: "/verify-email",
-          state: { email: err.email || data.email.trim() },
-        });
-      }
     } finally {
       setIsSubmitting(false);
     }

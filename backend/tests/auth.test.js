@@ -96,27 +96,16 @@ describe("Smart Health Triage — Complete Authentication System (Gmail OTP)", (
       })
       .expect(201);
 
-    assert.equal(reg.body.nextStep, "VERIFY_EMAIL");
-    assert.equal(reg.body.user.emailVerified, false);
-    assert.equal(reg.body.user.accountStatus, ACCOUNT_STATUS.PENDING_VERIFICATION);
+    assert.equal(reg.body.nextStep, "LOGIN");
+    assert.equal(reg.body.user.emailVerified, true);
+    assert.equal(reg.body.user.accountStatus, ACCOUNT_STATUS.ACTIVE);
     assert.equal(reg.body.user.passwordHash, undefined);
-
-    // 6. Email OTP dispatched & stored ONLY as hash (never plaintext)
-    assert.equal(sentEmails.length, 1);
-    assert.match(sentEmails[0].otp, /^\d{6}$/);
+    assert.equal(sentEmails.length, 0);
 
     const dbUser = await User.findOne({ normalizedEmail: "aarav.test@gmail.com" }).select("+passwordHash");
     assert.ok(dbUser);
     assert.notEqual(dbUser.passwordHash, "Password@123");
     assert.equal(await bcrypt.compare("Password@123", dbUser.passwordHash), true);
-
-    const dbOtp = await OtpVerification.findOne({
-      userId: dbUser._id,
-      purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-    });
-    assert.ok(dbOtp);
-    assert.notEqual(dbOtp.otpHash, sentEmails[0].otp);
-    assert.equal(dbOtp.otpHash.includes(sentEmails[0].otp), false);
 
     // 4. Duplicate Gmail rejected
     const dupEmail = await request(app)
@@ -133,69 +122,7 @@ describe("Smart Health Triage — Complete Authentication System (Gmail OTP)", (
     assert.equal(dupEmail.body.code, "DUPLICATE_EMAIL");
   });
 
-  it("Scenarios 7–10 & 15: handles wrong OTP, expired OTP, resend cooldown, email verify, no OTP reuse, and blocks unverified login", async () => {
-    const email = "aarav.test@gmail.com";
-
-    // 15a. Login blocked while email is unverified
-    const unverifiedLogin = await request(app)
-      .post("/api/auth/login")
-      .send({ email, password: "Password@123" })
-      .expect(403);
-    assert.equal(unverifiedLogin.body.code, "EMAIL_NOT_VERIFIED");
-
-    // 8. Wrong email OTP increments attempts
-    const wrongOtpRes = await request(app)
-      .post("/api/auth/verify-email-otp")
-      .send({ email, otp: "000000" })
-      .expect(400);
-    assert.equal(wrongOtpRes.body.code, "OTP_INVALID");
-    assert.equal(wrongOtpRes.body.remainingAttempts, 4);
-
-    // 9. Expired OTP rejected
-    const user = await User.findOne({ normalizedEmail: email });
-    await OtpVerification.updateMany(
-      { userId: user._id, purpose: OTP_PURPOSES.EMAIL_VERIFICATION },
-      { $set: { expiresAt: new Date(Date.now() - 10_000) } }
-    );
-    const expiredRes = await request(app)
-      .post("/api/auth/verify-email-otp")
-      .send({ email, otp: sentEmails[0].otp })
-      .expect(400);
-    assert.equal(expiredRes.body.code, "OTP_EXPIRED");
-
-    // 10a. Resend OTP enforces cooldown immediately
-    const cooldownRes = await request(app)
-      .post("/api/auth/send-email-otp")
-      .send({ email })
-      .expect(429);
-    assert.equal(cooldownRes.body.code, "OTP_COOLDOWN");
-
-    // 10b. Once cooldown elapsed, resend succeeds and issues fresh OTP
-    await OtpVerification.updateMany(
-      { userId: user._id, purpose: OTP_PURPOSES.EMAIL_VERIFICATION },
-      { $set: { lastSentAt: new Date(Date.now() - 120_000) } }
-    );
-    await request(app).post("/api/auth/send-email-otp").send({ email }).expect(200);
-    assert.equal(sentEmails.length, 2);
-    const freshEmailOtp = sentEmails[1].otp;
-
-    // 7. Verify correct email OTP -> immediately activates account
-    const verifyEmail = await request(app)
-      .post("/api/auth/verify-email-otp")
-      .send({ email, otp: freshEmailOtp })
-      .expect(200);
-    assert.equal(verifyEmail.body.emailVerified, true);
-    assert.equal(verifyEmail.body.accountStatus, ACCOUNT_STATUS.ACTIVE);
-    assert.equal(verifyEmail.body.nextStep, "LOGIN");
-
-    // Verify OTP cannot be reused
-    await request(app)
-      .post("/api/auth/verify-email-otp")
-      .send({ email, otp: freshEmailOtp })
-      .expect(400);
-  });
-
-  it("Mobile OTP endpoints are removed and return 404; Gmail-verified user can sign in directly", async () => {
+  it("Mobile OTP endpoints are removed and return 404; registered user can sign in directly without OTP", async () => {
     const email = "aarav.test@gmail.com";
 
     await request(app).post("/api/auth/send-phone-otp").send({ email }).expect(404);
@@ -305,8 +232,8 @@ describe("Smart Health Triage — Complete Authentication System (Gmail OTP)", (
       .expect(200);
 
     assert.equal(unknownRes.body.message, knownRes.body.message);
-    assert.equal(sentEmails.length, 3);
-    const resetOtp = sentEmails[2].otp;
+    assert.equal(sentEmails.length, 1);
+    const resetOtp = sentEmails[0].otp;
 
     // 17. Verify password-reset OTP -> single-use resetToken
     const verifyReset = await request(app)

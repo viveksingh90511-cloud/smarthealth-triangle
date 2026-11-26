@@ -56,19 +56,12 @@ export default function RegisterPage() {
         acceptTerms: Boolean(data.acceptTerms),
       });
 
-      const pending = {
-        email: res.user?.email || data.email.trim(),
-        delivery: res.delivery || null,
-        resendCooldownSeconds: res.resendCooldownSeconds || 60,
-      };
-      sessionStorage.setItem("sht_pending_verification", JSON.stringify(pending));
-
       addToast({
         type: "success",
-        title: "Account Created — Verify Email",
-        message: "A 6-digit verification OTP has been generated for your email address.",
+        title: "Account Created!",
+        message: res.message || "Your account is active. You can now sign in.",
       });
-      navigate("/verify-email", { state: pending });
+      navigate("/login");
     } catch (err) {
       setServerError(err.message || "Registration failed. Please check your details.");
     } finally {
@@ -78,9 +71,9 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      stepBadge="Step 1 of 2 · Create Account"
+      stepBadge="Create Account"
       title="Create your Smart Health account"
-      subtitle="Verify your Gmail address to activate your secure Smart Health Triage account."
+      subtitle="Register with your Gmail address and password to access AI symptom assessment."
       footer={
         <>
           Already have an account?{" "}
@@ -225,7 +218,7 @@ export default function RegisterPage() {
                         loading={isSubmitting}
                         className="w-full"
                       >
-                        {isSubmitting ? "Creating Account..." : "Create Account & Send Email OTP"}
+                        {isSubmitting ? "Creating Account..." : "Create Account"}
                       </Button>
                     </form>
                   </AuthShell>

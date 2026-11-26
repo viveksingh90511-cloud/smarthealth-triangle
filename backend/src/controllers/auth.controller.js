@@ -114,8 +114,8 @@ export function createAuthController({
           normalizedPhone,
           passwordHash,
           role: requestedRole,
-          emailVerified: false,
-          accountStatus: ACCOUNT_STATUS.PENDING_VERIFICATION,
+          emailVerified: true,
+          accountStatus: ACCOUNT_STATUS.ACTIVE,
           termsAcceptedAt: new Date(),
         });
 
@@ -139,27 +139,10 @@ export function createAuthController({
           });
         }
 
-        const { otp, expiresInSeconds, resendCooldownSeconds } = await createOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-          target: normalizedEmail,
-          enforceCooldown: false,
-        });
-
-        const delivery = await sendEmailFn({
-          to: normalizedEmail,
-          recipientName: user.name,
-          otp,
-          purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-        });
-
         return res.status(201).json({
-          message: "Registration successful. Please verify your email address with the 6-digit OTP.",
+          message: "Registration successful! You can now sign in.",
           user: user.toJSON(),
-          nextStep: "VERIFY_EMAIL",
-          expiresInSeconds,
-          resendCooldownSeconds,
-          delivery,
+          nextStep: "LOGIN",
         });
       } catch (err) {
         return next(err);
@@ -284,15 +267,6 @@ export function createAuthController({
           }
           await user.save();
           throw new AuthError("Invalid email or password.", 401, "INVALID_CREDENTIALS");
-        }
-
-        if (!user.emailVerified) {
-          throw new AuthError(
-            "Please verify your email address before signing in.",
-            403,
-            "EMAIL_NOT_VERIFIED",
-            { email: user.email }
-          );
         }
 
         if (user.accountStatus !== ACCOUNT_STATUS.ACTIVE) {
