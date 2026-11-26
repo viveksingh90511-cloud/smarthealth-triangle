@@ -151,26 +151,39 @@ export default function DashboardLayout() {
   ];
 
   const renderSidebarContent = (instanceKey) => (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#040916]/86 text-slate-200 backdrop-blur-2xl">
+    <div className="sht-sidebar-4d relative flex h-full flex-col overflow-hidden text-slate-200">
+      {/* 4D ambient depth orbs & right holographic rail */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#4F46E5]/20 blur-3xl"
+        className="animate-orb-drift pointer-events-none absolute -top-20 -right-14 h-52 w-52 rounded-full bg-[#4F46E5]/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-12 -left-16 h-44 w-44 rounded-full bg-[#06B6D4]/15 blur-3xl"
+        className="animate-float-slow pointer-events-none absolute bottom-14 -left-16 h-48 w-48 rounded-full bg-[#06B6D4]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="sht-holo-rail pointer-events-none absolute top-0 right-0 h-full w-[2px]"
       />
 
-      <div className="relative flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
+      {/* Brand Header */}
+      <div className="relative flex h-16 shrink-0 items-center justify-between border-b border-white/10 bg-white/[0.02] px-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-[0_6px_16px_-4px_rgba(6,182,212,0.55)]">
-            <HeartPulse className="h-4 w-4" />
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] via-[#2563EB] to-[#06B6D4] text-white shadow-[0_0_22px_-3px_rgba(6,182,212,0.7)] ring-1 ring-white/25">
+            <span
+              aria-hidden="true"
+              className="animate-pulse-glow pointer-events-none absolute -inset-1 rounded-xl bg-cyan-400/25 blur-sm"
+            />
+            <HeartPulse className="relative h-4.5 w-4.5" />
           </div>
           <div>
-            <p className="font-[var(--font-display)] text-sm font-extrabold text-white">
+            <p className="font-[var(--font-display)] text-sm font-extrabold tracking-tight text-white">
               Smart Health
             </p>
-            <p className="text-[11px] font-semibold tracking-wide text-cyan-300">{role} Portal</p>
+            <div className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
+              <p className="text-[11px] font-bold tracking-wider text-cyan-300/95">{role} PORTAL</p>
+            </div>
           </div>
         </div>
         <button
@@ -183,17 +196,18 @@ export default function DashboardLayout() {
         </button>
       </div>
 
-      <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-5">
+      {/* 4D Navigation Rail */}
+      <nav className="relative flex-1 space-y-1.5 overflow-y-auto px-3 py-5 [perspective:900px]">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-200 ${
+              `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
                 isActive
-                  ? "text-white"
-                  : "text-slate-300 hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
+                  ? "translate-x-1 text-white"
+                  : "text-slate-300/90 hover:translate-x-1 hover:bg-white/[0.08] hover:text-white hover:shadow-[0_4px_16px_-6px_rgba(56,189,248,0.35)]"
               }`
             }
           >
@@ -202,19 +216,34 @@ export default function DashboardLayout() {
                 {isActive && (
                   <motion.span
                     layoutId={isTest ? undefined : `sidebar-active-pill-${instanceKey}`}
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] shadow-[0_6px_18px_-4px_rgba(37,99,235,0.55)]"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="sht-holo-sweep absolute inset-0 overflow-hidden rounded-xl border border-cyan-300/35 bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] shadow-[0_8px_24px_-4px_rgba(6,182,212,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]"
                   />
                 )}
-                <Icon className="relative z-10 h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-                <span className="relative z-10 truncate">{label}</span>
+                <span
+                  className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
+                    isActive
+                      ? "bg-white/18 text-white shadow-inner"
+                      : "bg-white/[0.04] text-slate-300 group-hover:scale-110 group-hover:bg-cyan-400/15 group-hover:text-cyan-300"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="relative z-10 truncate font-medium tracking-wide">{label}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#fff]"
+                  />
+                )}
               </>
             )}
           </NavLink>
         ))}
       </nav>
 
-      <div className="relative shrink-0 border-t border-white/10 bg-black/25 p-4 backdrop-blur-sm">
+      {/* Bottom User Card + Sign Out */}
+      <div className="relative shrink-0 border-t border-white/10 bg-[#030712]/55 p-4 backdrop-blur-xl">
         {isPreviewMode ? (
           <div className="mb-3">
             <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
@@ -228,7 +257,7 @@ export default function DashboardLayout() {
                   onClick={() => handleSwitchRole(r)}
                   className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
                     role === r
-                      ? "bg-gradient-to-r from-[#0D9488] to-[#06B6D4] text-white shadow-xs"
+                      ? "bg-gradient-to-r from-[#0D9488] to-[#06B6D4] text-white shadow-[0_4px_14px_-2px_rgba(6,182,212,0.55)]"
                       : "bg-white/10 text-slate-300 hover:bg-white/15 hover:text-white"
                   }`}
                 >
@@ -238,19 +267,23 @@ export default function DashboardLayout() {
             </div>
           </div>
         ) : (
-          <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 px-3 py-2.5 text-xs">
+          <div className="sht-border-glow mb-3 flex items-center gap-2.5 rounded-2xl bg-white/[0.06] px-3 py-2.5 text-xs shadow-[0_10px_24px_-12px_rgba(2,6,23,0.85)] backdrop-blur-md transition duration-200 hover:bg-white/[0.1]">
             <UserAvatar src={avatarUrl} name={user?.name} size="sm" ring />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-[11px] text-slate-300">{user?.email}</p>
+              <p className="truncate text-[11px] text-cyan-200/75">{user?.email}</p>
             </div>
+            <span
+              title="Active Session"
+              className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"
+            />
           </div>
         )}
 
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/30 hover:bg-white/12 hover:text-white"
+          className="sht-btn-sheen flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-slate-200 shadow-inner transition-all duration-200 hover:border-cyan-400/45 hover:bg-gradient-to-r hover:from-indigo-500/20 hover:to-cyan-500/20 hover:text-white hover:shadow-[0_6px_18px_-6px_rgba(6,182,212,0.45)]"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign Out
@@ -286,7 +319,11 @@ export default function DashboardLayout() {
 
       {/* Right Shell: Fixed Top Header + Isolated Scrollable Inner Canvas */}
       <div className="relative z-10 flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="z-20 flex h-16 shrink-0 items-center justify-between overflow-visible border-b border-white/10 bg-[#060E21]/82 px-4 text-white backdrop-blur-2xl shadow-[0_8px_28px_-10px_rgba(2,6,23,0.65)] sm:px-6">
+        <header className="relative z-20 flex h-16 shrink-0 items-center justify-between overflow-visible border-b border-cyan-400/15 bg-[#050C1F]/78 px-4 text-white backdrop-blur-2xl shadow-[0_10px_32px_-12px_rgba(2,6,23,0.75)] sm:px-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/45 to-transparent"
+          />
           <div className="flex items-center gap-3">
             <button
               type="button"
