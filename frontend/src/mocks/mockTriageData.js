@@ -1,7 +1,7 @@
 /**
  * PHASE 1 FRONTEND MOCK DATA — Multi-Turn Triage, Safety Engine & OCR Previews
- * Replaced by Gemini Multi-Turn Engine (Phase 3), Safety Engine (Phase 4),
- * ML Service (Phase 5), Triage Decision Engine (Phase 6) & EasyOCR (Phase 9).
+ * Preserves tri-101..tri-103 and rep-01..rep-02 at their original positions while expanding
+ * presentation datasets across all urgency tiers and lab panels.
  */
 export const IS_MOCK_DATA = true;
 
@@ -92,6 +92,83 @@ export const MOCK_TRIAGE_SESSIONS = [
     specialistReason: "General Physician follow-up only if symptoms persist beyond 5 days.",
     aiSummaryVerifiedByDoctor: true,
   },
+  {
+    id: "tri-104",
+    date: "2026-11-24 08:15",
+    patientName: "Vikram Mehta",
+    patientAge: 52,
+    language: "English",
+    chiefComplaint: "Sudden tight chest pressure spreading to left shoulder with cold sweat",
+    duration: "45 minutes",
+    severity: "9 / 10",
+    urgency: "EMERGENCY",
+    recommendedSpecialization: "Cardiologist",
+    alternativeSpecialization: "General Physician",
+    uncertaintyNote: "Deterministic red-flag safety rule triggered; immediate Emergency Department care required.",
+    redFlagsDetected: ["Chest pressure with left-shoulder radiation and diaphoresis"],
+    safetyEngineStatus: "ESCALATED — Immediate Emergency Evaluation Advised",
+    extractedSymptoms: ["sharp_chest_pain", "chest_tightness", "sweating", "shortness_of_breath"],
+    medicalHistory: ["Dyslipidemia", "Pre-diabetes"],
+    currentMedications: ["Atorvastatin 10mg"],
+    possibleConditions: [
+      { name: "Acute Coronary Syndrome Risk", modelNote: "Safety red-flag alert — not a clinical diagnosis", relevance: "High" },
+    ],
+    unansweredQuestions: ["Current blood pressure and SpO2?"],
+    specialistReason: "Emergency rule engine requires immediate in-person ED resuscitation and Cardiology evaluation.",
+    aiSummaryVerifiedByDoctor: false,
+  },
+  {
+    id: "tri-105",
+    date: "2026-11-21 15:20",
+    patientName: "Kabir Singh",
+    patientAge: 34,
+    language: "Hinglish",
+    chiefComplaint: "Khana khane ke baad seene mein jalan aur khatti dakaar 1 week se",
+    duration: "7 days",
+    severity: "4 / 10",
+    urgency: "ROUTINE",
+    recommendedSpecialization: "Gastroenterologist",
+    alternativeSpecialization: "General Physician",
+    uncertaintyNote: "Post-prandial acid reflux pattern without cardiac red flags.",
+    redFlagsDetected: [],
+    safetyEngineStatus: "PASS — No cardiac or GI bleed red flags detected",
+    extractedSymptoms: ["heartburn", "burning_abdominal_pain", "regurgitation"],
+    medicalHistory: ["GERD"],
+    currentMedications: ["Pantoprazole 40mg"],
+    possibleConditions: [
+      { name: "GERD", modelNote: "Prototype score — not a clinical diagnosis", relevance: "High" },
+      { name: "Gastritis", modelNote: "Prototype score — not a clinical diagnosis", relevance: "Moderate" },
+    ],
+    unansweredQuestions: ["Any unintentional weight loss or painful swallowing?"],
+    specialistReason: "Persistent reflux despite antacids aligns with Gastroenterologist review.",
+    aiSummaryVerifiedByDoctor: true,
+  },
+  {
+    id: "tri-106",
+    date: "2026-11-20 11:05",
+    patientName: "Anjali Verma",
+    patientAge: 38,
+    language: "Hinglish",
+    chiefComplaint: "Sar ghoomna aur subah uthte hi balance bigadna 3 din se",
+    duration: "3 days",
+    severity: "6 / 10",
+    urgency: "URGENT",
+    recommendedSpecialization: "Neurologist",
+    alternativeSpecialization: "ENT Specialist",
+    uncertaintyNote: "Vertigo episodes require positional testing and hemoglobin correlation.",
+    redFlagsDetected: [],
+    safetyEngineStatus: "PASS — No acute focal deficit or syncope",
+    extractedSymptoms: ["dizziness", "neck_pain", "nausea"],
+    medicalHistory: ["Migraine", "Iron Deficiency Anemia"],
+    currentMedications: ["Iron + Folic Acid"],
+    possibleConditions: [
+      { name: "Benign Paroxysmal Positional Vertigo", modelNote: "Prototype score — not a clinical diagnosis", relevance: "High" },
+      { name: "Vestibular Migraine", modelNote: "Prototype score — not a clinical diagnosis", relevance: "Moderate" },
+    ],
+    unansweredQuestions: ["Any ringing in the ears or hearing change?"],
+    specialistReason: "Positional vertigo with migraine history aligns with Neurology / ENT Specialist.",
+    aiSummaryVerifiedByDoctor: false,
+  },
 ];
 
 export const MOCK_MEDICAL_REPORTS = [
@@ -133,5 +210,112 @@ export const MOCK_MEDICAL_REPORTS = [
       { test_name: "FEV1", value: 82, unit: "% predicted", reference_range: null, status: "needs_reference_range", ocr_confidence: 0.91 },
       { test_name: "FVC", value: 91, unit: "% predicted", reference_range: null, status: "needs_reference_range", ocr_confidence: 0.88 },
     ],
+  },
+  {
+    id: "rep-03",
+    fileName: "Lipid_Profile_Cardiac_Panel.pdf",
+    uploadedAt: "2026-11-20",
+    fileSize: "380 KB",
+    status: "VERIFIED_BY_PATIENT",
+    panelType: "LIPID_PROFILE",
+    averageConfidence: 0.97,
+    ocrText:
+      "Lipid Profile Panel\nTotal Cholesterol: 232 mg/dL (Ref: 120 - 200)\nLDL Cholesterol: 154 mg/dL (Ref: 0 - 100)\nHDL Cholesterol: 36 mg/dL (Ref: 40 - 60)\nTriglycerides: 192 mg/dL (Ref: 30 - 150)",
+    structuredFields: { "Total Cholesterol": "232 mg/dL", "LDL Cholesterol": "154 mg/dL", "HDL Cholesterol": "36 mg/dL", Triglycerides: "192 mg/dL" },
+    extractedTests: [
+      { test_name: "Total Cholesterol", value: 232, unit: "mg/dL", reference_range: "120 - 200", status: "high", ocr_confidence: 0.98 },
+      { test_name: "LDL Cholesterol", value: 154, unit: "mg/dL", reference_range: "0 - 100", status: "high", ocr_confidence: 0.97 },
+      { test_name: "HDL Cholesterol", value: 36, unit: "mg/dL", reference_range: "40 - 60", status: "low", ocr_confidence: 0.96 },
+      { test_name: "Triglycerides", value: 192, unit: "mg/dL", reference_range: "30 - 150", status: "high", ocr_confidence: 0.96 },
+    ],
+    analysisResults: {
+      summary_counts: { total_tests: 4, normal: 0, high: 3, low: 1, needs_reference_range: 0, unreadable: 0 },
+      overall_summary: "Verified 4 test(s): 0 normal, 3 high, 1 low.",
+      abnormal_findings: [
+        { test_name: "Total Cholesterol", value: 232, unit: "mg/dL", status: "high" },
+        { test_name: "LDL Cholesterol", value: 154, unit: "mg/dL", status: "high" },
+        { test_name: "HDL Cholesterol", value: 36, unit: "mg/dL", status: "low" },
+        { test_name: "Triglycerides", value: 192, unit: "mg/dL", status: "high" },
+      ],
+      recommended_specialists_to_discuss: ["Cardiologist", "General Physician"],
+    },
+  },
+  {
+    id: "rep-04",
+    fileName: "Thyroid_Function_TSH_T3_T4.pdf",
+    uploadedAt: "2026-11-15",
+    fileSize: "310 KB",
+    status: "VERIFIED_BY_PATIENT",
+    panelType: "THYROID",
+    averageConfidence: 0.96,
+    ocrText:
+      "Thyroid Function Test\nTSH: 6.8 uIU/mL (Ref: 0.4 - 4.2)\nFree T4: 0.78 ng/dL (Ref: 0.8 - 1.8)\nFree T3: 2.9 pg/mL (Ref: 2.3 - 4.2)",
+    structuredFields: { TSH: "6.8 uIU/mL", "Free T4": "0.78 ng/dL", "Free T3": "2.9 pg/mL" },
+    extractedTests: [
+      { test_name: "TSH", value: 6.8, unit: "uIU/mL", reference_range: "0.4 - 4.2", status: "high", ocr_confidence: 0.97 },
+      { test_name: "Free T4", value: 0.78, unit: "ng/dL", reference_range: "0.8 - 1.8", status: "low", ocr_confidence: 0.95 },
+      { test_name: "Free T3", value: 2.9, unit: "pg/mL", reference_range: "2.3 - 4.2", status: "normal", ocr_confidence: 0.96 },
+    ],
+    analysisResults: {
+      summary_counts: { total_tests: 3, normal: 1, high: 1, low: 1, needs_reference_range: 0, unreadable: 0 },
+      overall_summary: "Verified 3 test(s): 1 normal, 1 high (TSH), 1 low (Free T4).",
+      abnormal_findings: [
+        { test_name: "TSH", value: 6.8, unit: "uIU/mL", status: "high" },
+        { test_name: "Free T4", value: 0.78, unit: "ng/dL", status: "low" },
+      ],
+      recommended_specialists_to_discuss: ["General Physician"],
+    },
+  },
+  {
+    id: "rep-05",
+    fileName: "HbA1c_Fasting_Blood_Sugar.pdf",
+    uploadedAt: "2026-11-10",
+    fileSize: "295 KB",
+    status: "VERIFIED_BY_PATIENT",
+    panelType: "BLOOD_SUGAR",
+    averageConfidence: 0.97,
+    ocrText:
+      "Glycemic Panel\nHbA1c: 6.2 % (Ref: 4.0 - 5.6)\nFasting Glucose: 112 mg/dL (Ref: 70 - 99)\nPost-Prandial Glucose: 138 mg/dL (Ref: 70 - 140)",
+    structuredFields: { HbA1c: "6.2 %", "Fasting Glucose": "112 mg/dL", "Post-Prandial Glucose": "138 mg/dL" },
+    extractedTests: [
+      { test_name: "HbA1c", value: 6.2, unit: "%", reference_range: "4.0 - 5.6", status: "high", ocr_confidence: 0.98 },
+      { test_name: "Fasting Glucose", value: 112, unit: "mg/dL", reference_range: "70 - 99", status: "high", ocr_confidence: 0.97 },
+      { test_name: "Post-Prandial Glucose", value: 138, unit: "mg/dL", reference_range: "70 - 140", status: "normal", ocr_confidence: 0.96 },
+    ],
+    analysisResults: {
+      summary_counts: { total_tests: 3, normal: 1, high: 2, low: 0, needs_reference_range: 0, unreadable: 0 },
+      overall_summary: "Verified 3 test(s): 1 normal, 2 mildly elevated.",
+      abnormal_findings: [
+        { test_name: "HbA1c", value: 6.2, unit: "%", status: "high" },
+        { test_name: "Fasting Glucose", value: 112, unit: "mg/dL", status: "high" },
+      ],
+      recommended_specialists_to_discuss: ["General Physician"],
+    },
+  },
+  {
+    id: "rep-06",
+    fileName: "Vitamin_D_B12_Wellness_Panel.pdf",
+    uploadedAt: "2026-11-04",
+    fileSize: "260 KB",
+    status: "VERIFIED_BY_PATIENT",
+    panelType: "VITAMINS",
+    averageConfidence: 0.95,
+    ocrText:
+      "Vitamin Panel\nVitamin D (25-OH): 16.4 ng/mL (Ref: 30 - 100)\nVitamin B12: 190 pg/mL (Ref: 211 - 911)\nSerum Calcium: 9.2 mg/dL (Ref: 8.6 - 10.2)",
+    structuredFields: { "Vitamin D": "16.4 ng/mL", "Vitamin B12": "190 pg/mL", "Serum Calcium": "9.2 mg/dL" },
+    extractedTests: [
+      { test_name: "Vitamin D (25-OH)", value: 16.4, unit: "ng/mL", reference_range: "30 - 100", status: "low", ocr_confidence: 0.96 },
+      { test_name: "Vitamin B12", value: 190, unit: "pg/mL", reference_range: "211 - 911", status: "low", ocr_confidence: 0.94 },
+      { test_name: "Serum Calcium", value: 9.2, unit: "mg/dL", reference_range: "8.6 - 10.2", status: "normal", ocr_confidence: 0.96 },
+    ],
+    analysisResults: {
+      summary_counts: { total_tests: 3, normal: 1, high: 0, low: 2, needs_reference_range: 0, unreadable: 0 },
+      overall_summary: "Verified 3 test(s): 1 normal, 2 low (Vitamin D & Vitamin B12).",
+      abnormal_findings: [
+        { test_name: "Vitamin D (25-OH)", value: 16.4, unit: "ng/mL", status: "low" },
+        { test_name: "Vitamin B12", value: 190, unit: "pg/mL", status: "low" },
+      ],
+      recommended_specialists_to_discuss: ["General Physician", "Orthopedist"],
+    },
   },
 ];

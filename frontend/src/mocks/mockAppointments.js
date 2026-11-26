@@ -1,6 +1,6 @@
 /**
  * PHASE 1 FRONTEND MOCK DATA — Appointments, Notes & Dashboard Analytics Charts
- * Replaced by MongoDB Appointment, ConsultationNote & Aggregation APIs in Phases 7–8.
+ * Preserves apt-201..apt-204 and note-01 while adding richer presentation queues.
  */
 export const IS_MOCK_DATA = true;
 
@@ -61,6 +61,62 @@ export const MOCK_APPOINTMENTS = [
     triageSessionId: "tri-103",
     chiefComplaint: "Mild sore throat and fatigue",
   },
+  {
+    id: "apt-205",
+    patientName: "Vikram Mehta",
+    patientAge: 52,
+    doctorId: "doc-01",
+    doctorName: "Dr. Meera Iyer",
+    specialization: "Cardiologist",
+    date: "2026-11-27",
+    slot: "09:00 AM",
+    status: "CONFIRMED",
+    urgency: "EMERGENCY",
+    triageSessionId: "tri-104",
+    chiefComplaint: "Post-ED cardiac follow-up: acute chest pressure & elevated LDL/hs-CRP",
+  },
+  {
+    id: "apt-206",
+    patientName: "Ramesh Patel",
+    patientAge: 58,
+    doctorId: "doc-09",
+    doctorName: "Dr. Harshvardhan Singh",
+    specialization: "Orthopedist",
+    date: "2026-11-28",
+    slot: "10:30 AM",
+    status: "CONFIRMED",
+    urgency: "URGENT",
+    triageSessionId: "tri-106",
+    chiefComplaint: "Severe lower back pain radiating to right leg",
+  },
+  {
+    id: "apt-207",
+    patientName: "Anjali Verma",
+    patientAge: 38,
+    doctorId: "doc-04",
+    doctorName: "Dr. Vikramaditya Rao",
+    specialization: "Neurologist",
+    date: "2026-11-28",
+    slot: "03:30 PM",
+    status: "BOOKED",
+    urgency: "URGENT",
+    triageSessionId: "tri-106",
+    chiefComplaint: "Morning positional vertigo and neck stiffness",
+  },
+  {
+    id: "apt-208",
+    patientName: "Kabir Singh",
+    patientAge: 34,
+    doctorId: "doc-08",
+    doctorName: "Dr. Siddharth Menon",
+    specialization: "Gastroenterologist",
+    date: "2026-11-29",
+    slot: "04:00 PM",
+    status: "CONFIRMED",
+    urgency: "ROUTINE",
+    triageSessionId: "tri-105",
+    chiefComplaint: "Persistent acid reflux & mild SGPT elevation follow-up",
+  },
 ];
 
 export const MOCK_CONSULTATION_NOTES = [
@@ -73,6 +129,26 @@ export const MOCK_CONSULTATION_NOTES = [
     aiSummaryVerified: true,
     diagnosisNotes: "Episodic migraine without aura; neurological exam normal.",
     followUpPlan: "Hydration log, trigger diary, prescribed rescue triptan; follow up in 6 weeks.",
+  },
+  {
+    id: "note-02",
+    appointmentId: "apt-202",
+    patientName: "Priya Nair",
+    doctorName: "Dr. Meera Iyer",
+    date: "2026-11-16",
+    aiSummaryVerified: true,
+    diagnosisNotes: "Sinus tachycardia secondary to suppressed TSH; ECG shows normal sinus rhythm.",
+    followUpPlan: "Review Free T4 & TSH titration with Endocrinology/GP; avoid caffeine.",
+  },
+  {
+    id: "note-03",
+    appointmentId: "apt-208",
+    patientName: "Kabir Singh",
+    doctorName: "Dr. Siddharth Menon",
+    date: "2026-11-18",
+    aiSummaryVerified: true,
+    diagnosisNotes: "Non-erosive GERD with mild fatty-liver SGPT elevation.",
+    followUpPlan: "Morning pantoprazole 40mg x 4 weeks, dietary fat reduction, recheck LFT.",
   },
 ];
 
@@ -98,5 +174,5 @@ export const MOCK_PATIENT_ACTIVITY_CHART = [
   { month: "Aug", sessions: 0, appointments: 0 },
   { month: "Sep", sessions: 1, appointments: 1 },
   { month: "Oct", sessions: 2, appointments: 1 },
-  { month: "Nov", sessions: 2, appointments: 2 },
+  { month: "Nov", sessions: 3, appointments: 3 },
 ];
