@@ -1,11 +1,12 @@
-"""Medical Report OCR Orchestrator (PyMuPDF + OpenCV + EasyOCR + Analysis).
+"""Medical Report OCR Orchestrator (PyMuPDF + OpenCV + EasyOCR / Tesseract + Analysis).
 
 Integrates:
 1. File validation (magic-byte + MIME/extension checks for PDF, PNG, JPG/JPEG).
 2. PyMuPDF digital PDF extraction + scanned PDF page rendering.
 3. OpenCV preprocessing (quality/blur analysis, resize, grayscale, deskewing,
    denoising, CLAHE contrast enhancement, adaptive thresholding).
-4. Primary EasyOCR text extraction with spatial row grouping & dual-pass fallback.
+4. Primary EasyOCR text extraction with spatial row grouping & dual-pass fallback,
+   and lightweight Tesseract OCR fallback for memory-constrained production containers.
 5. Structured non-fabricated lab parsing & validation (`ocr/parser.py`).
 6. Plain-language medical report interpretation (`ocr/analyzer.py`).
 
@@ -17,6 +18,7 @@ Safety Policy:
 
 from __future__ import annotations
 
+import shutil
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -37,6 +39,7 @@ OCR_SAFETY_DISCLAIMER = (
 
 _READER_INSTANCE: Any = None
 _EASYOCR_IMPORT_ERROR: Optional[str] = None
+_TESSERACT_IMPORT_ERROR: Optional[str] = None
 
 try:
     import easyocr  # type: ignore
@@ -47,16 +50,34 @@ except Exception as exc:  # pragma: no cover - environment-specific guard
     EASYOCR_AVAILABLE = False
     _EASYOCR_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
 
+try:
+    import pytesseract  # type: ignore
+
+    if shutil.which("tesseract") is not None:
+        TESSERACT_AVAILABLE = True
+    else:
+        TESSERACT_AVAILABLE = False
+        _TESSERACT_IMPORT_ERROR = "tesseract binary not found in PATH"
+except Exception as exc:  # pragma: no cover - environment-specific guard
+    pytesseract = None
+    TESSERACT_AVAILABLE = False
+    _TESSERACT_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
+
 
 def get_ocr_status() -> Dict[str, Any]:
     """Report actual runtime OCR and PDF engine availability honestly."""
     pdf_part = "pymupdf" if PYMUPDF_AVAILABLE else "pypdf"
     if EASYOCR_AVAILABLE:
         engine = f"{pdf_part}+opencv+easyocr"
+    elif TESSERACT_AVAILABLE:
+        engine = f"{pdf_part}+opencv+tesseract"
     else:
-        engine = f"{pdf_part}+opencv (easyocr unavailable: {_EASYOCR_IMPORT_ERROR})"
+        engine = (
+            f"{pdf_part}+opencv (ocr unavailable: easyocr={_EASYOCR_IMPORT_ERROR}; "
+            f"tesseract={_TESSERACT_IMPORT_ERROR})"
+        )
     return {
-        "ocr_ready": EASYOCR_AVAILABLE,
+        "ocr_ready": bool(EASYOCR_AVAILABLE or TESSERACT_AVAILABLE),
         "pymupdf_ready": PYMUPDF_AVAILABLE,
         "ocr_engine": engine,
     }
@@ -71,29 +92,8 @@ def _get_easyocr_reader() -> Any:
     return _READER_INSTANCE
 
 
-def _group_easyocr_results_into_lines(detections: List[Any]) -> List[Tuple[str, float]]:
-    """Group EasyOCR bounding boxes into ordered horizontal reading lines with mean confidence."""
-    items: List[Dict[str, Any]] = []
-    for entry in detections or []:
-        if not isinstance(entry, (list, tuple)) or len(entry) < 3:
-            continue
-        bbox, text, conf = entry[0], entry[1], entry[2]
-        cleaned = str(text).strip()
-        if not cleaned:
-            continue
-        xs = [float(pt[0]) for pt in bbox]
-        ys = [float(pt[1]) for pt in bbox]
-        y_min, y_max = min(ys), max(ys)
-        items.append(
-            {
-                "text": cleaned,
-                "conf": float(conf),
-                "x_min": min(xs),
-                "y_center": 0.5 * (y_min + y_max),
-                "height": max(1.0, y_max - y_min),
-            }
-        )
-
+def _group_word_boxes_into_lines(items: List[Dict[str, Any]]) -> List[Tuple[str, float]]:
+    """Group bounding-boxed word detections into ordered horizontal reading lines."""
     if not items:
         return []
 
@@ -121,6 +121,65 @@ def _group_easyocr_results_into_lines(detections: List[Any]) -> List[Tuple[str, 
     return lines_with_conf
 
 
+def _group_easyocr_results_into_lines(detections: List[Any]) -> List[Tuple[str, float]]:
+    """Group EasyOCR bounding boxes into ordered horizontal reading lines with mean confidence."""
+    items: List[Dict[str, Any]] = []
+    for entry in detections or []:
+        if not isinstance(entry, (list, tuple)) or len(entry) < 3:
+            continue
+        bbox, text, conf = entry[0], entry[1], entry[2]
+        cleaned = str(text).strip()
+        if not cleaned:
+            continue
+        xs = [float(pt[0]) for pt in bbox]
+        ys = [float(pt[1]) for pt in bbox]
+        y_min, y_max = min(ys), max(ys)
+        items.append(
+            {
+                "text": cleaned,
+                "conf": float(conf),
+                "x_min": min(xs),
+                "y_center": 0.5 * (y_min + y_max),
+                "height": max(1.0, y_max - y_min),
+            }
+        )
+    return _group_word_boxes_into_lines(items)
+
+
+def _group_tesseract_data_into_lines(data: Dict[str, Any]) -> List[Tuple[str, float]]:
+    """Group pytesseract image_to_data words into horizontal reading lines with mean confidence [0, 1]."""
+    texts = data.get("text") or []
+    confs = data.get("conf") or []
+    lefts = data.get("left") or []
+    tops = data.get("top") or []
+    heights = data.get("height") or []
+
+    items: List[Dict[str, Any]] = []
+    for idx, raw_text in enumerate(texts):
+        cleaned = str(raw_text).strip()
+        if not cleaned:
+            continue
+        try:
+            raw_conf = float(confs[idx]) if idx < len(confs) else -1.0
+        except (TypeError, ValueError):
+            raw_conf = -1.0
+        if raw_conf < 0.0:
+            continue
+        top = float(tops[idx]) if idx < len(tops) else 0.0
+        height = max(1.0, float(heights[idx]) if idx < len(heights) else 10.0)
+        left = float(lefts[idx]) if idx < len(lefts) else 0.0
+        items.append(
+            {
+                "text": cleaned,
+                "conf": max(0.0, min(1.0, raw_conf / 100.0)),
+                "x_min": left,
+                "y_center": top + (0.5 * height),
+                "height": height,
+            }
+        )
+    return _group_word_boxes_into_lines(items)
+
+
 def _run_easyocr_on_preprocessed(preproc: Dict[str, Any], reader: Any) -> Tuple[List[Tuple[str, float]], Optional[float]]:
     """Run EasyOCR on CLAHE-enhanced image with adaptive-threshold fallback when weak."""
     raw_primary = reader.readtext(preproc["enhanced_gray"], detail=1, paragraph=False)
@@ -141,6 +200,52 @@ def _run_easyocr_on_preprocessed(preproc: Dict[str, Any], reader: Any) -> Tuple[
     return lines_primary, round(conf_primary, 4) if lines_primary else 0.0
 
 
+def _run_tesseract_on_preprocessed(preproc: Dict[str, Any]) -> Tuple[List[Tuple[str, float]], Optional[float]]:
+    """Run lightweight Tesseract OCR on CLAHE-enhanced image with psm-4 and thresholded fallbacks."""
+    if not TESSERACT_AVAILABLE or pytesseract is None:
+        return [], None
+
+    def _pass(img: np.ndarray, config: str) -> Tuple[List[Tuple[str, float]], float, int]:
+        data = pytesseract.image_to_data(
+            img,
+            lang="eng",
+            config=config,
+            output_type=pytesseract.Output.DICT,
+        )
+        lines = _group_tesseract_data_into_lines(data)
+        conf = float(np.mean([c for _, c in lines])) if lines else 0.0
+        alnum = sum(ch.isalnum() for txt, _ in lines for ch in txt)
+        return lines, conf, alnum
+
+    best_lines, best_conf, best_alnum = _pass(preproc["enhanced_gray"], "--oem 3 --psm 6")
+    if best_alnum >= 25 and best_conf >= 0.62 and len(best_lines) >= 2:
+        return best_lines, round(best_conf, 4)
+
+    candidates = [
+        _pass(preproc["thresholded"], "--oem 3 --psm 6"),
+        _pass(preproc["enhanced_gray"], "--oem 3 --psm 4"),
+    ]
+    for cand_lines, cand_conf, cand_alnum in candidates:
+        if cand_alnum > best_alnum or (cand_alnum == best_alnum and cand_conf > best_conf):
+            best_lines, best_conf, best_alnum = cand_lines, cand_conf, cand_alnum
+
+    return best_lines, round(best_conf, 4) if best_lines else 0.0
+
+
+def _extract_lines_with_available_ocr(preproc: Dict[str, Any]) -> Tuple[List[Tuple[str, float]], Optional[str]]:
+    """Run EasyOCR when installed, otherwise fall back cleanly to Tesseract OCR."""
+    reader = _get_easyocr_reader()
+    if reader is not None:
+        page_lines, _ = _run_easyocr_on_preprocessed(preproc, reader)
+        return page_lines, "easyocr"
+
+    if TESSERACT_AVAILABLE:
+        page_lines, _ = _run_tesseract_on_preprocessed(preproc)
+        return page_lines, "tesseract"
+
+    return [], None
+
+
 def extract_medical_document(file_bytes: bytes, filename: str, content_type: str = "") -> Dict[str, Any]:
     """Validate, preprocess, OCR-extract, parse, and analyze a medical document (PDF/PNG/JPG)."""
     doc_kind = validate_file_signature(file_bytes, filename=filename, content_type=content_type)
@@ -150,6 +255,7 @@ def extract_medical_document(file_bytes: bytes, filename: str, content_type: str
     preprocessing_steps: List[str] = []
     ocr_used = False
     ocr_available = True
+    ocr_backend_used: Optional[str] = None
     engine_used = "unknown"
 
     if doc_kind == "pdf":
@@ -176,19 +282,20 @@ def extract_medical_document(file_bytes: bytes, filename: str, content_type: str
                 preprocessing_steps = preproc["preprocessing_steps"]
                 warnings.extend(preproc["quality"]["warnings"])
 
-                reader = _get_easyocr_reader()
-                if reader is None:
+                page_lines, backend_name = _extract_lines_with_available_ocr(preproc)
+                if backend_name is None:
                     ocr_available = False
                     warnings.append(
-                        f"EasyOCR engine is unavailable for scanned PDF page {page['page_number']} ({_EASYOCR_IMPORT_ERROR})."
+                        f"No OCR engine available for scanned PDF page {page['page_number']} "
+                        f"(easyocr={_EASYOCR_IMPORT_ERROR}; tesseract={_TESSERACT_IMPORT_ERROR})."
                     )
                 else:
                     ocr_used = True
-                    page_lines, _ = _run_easyocr_on_preprocessed(preproc, reader)
+                    ocr_backend_used = backend_name
                     all_lines_with_conf.extend(page_lines)
 
-        if scanned_pages_present and ocr_used:
-            engine_used = f"{pdf_engine}+opencv+easyocr"
+        if scanned_pages_present and ocr_used and ocr_backend_used:
+            engine_used = f"{pdf_engine}+opencv+{ocr_backend_used}"
         elif scanned_pages_present and not ocr_available:
             engine_used = f"{pdf_engine}+opencv-only"
 
@@ -202,20 +309,22 @@ def extract_medical_document(file_bytes: bytes, filename: str, content_type: str
         preprocessing_steps = preproc["preprocessing_steps"]
         warnings.extend(preproc["quality"]["warnings"])
 
-        reader = _get_easyocr_reader()
-        if reader is None:
+        page_lines, backend_name = _extract_lines_with_available_ocr(preproc)
+        if backend_name is None:
             ocr_available = False
             engine_used = "opencv-preprocessing-only"
             warnings.append(
-                f"EasyOCR engine is unavailable in this environment ({_EASYOCR_IMPORT_ERROR}). Please transcribe or verify manually."
+                "No OCR engine is available in this environment. Please transcribe or verify manually."
             )
         else:
             ocr_used = True
-            engine_used = "opencv+easyocr"
-            page_lines, _ = _run_easyocr_on_preprocessed(preproc, reader)
+            ocr_backend_used = backend_name
+            engine_used = f"opencv+{backend_name}"
             all_lines_with_conf.extend(page_lines)
             if not page_lines:
-                warnings.append("No readable text detected by EasyOCR in the uploaded image.")
+                warnings.append(
+                    f"No readable text detected by {backend_name} in the uploaded image."
+                )
 
     raw_text = "\n".join(txt for txt, _ in all_lines_with_conf).strip()
     conf_vals = [float(c) for _, c in all_lines_with_conf if c is not None]
@@ -234,7 +343,7 @@ def extract_medical_document(file_bytes: bytes, filename: str, content_type: str
 
     return {
         "ocr_engine": engine_used,
-        "ocr_available": ocr_available if doc_kind == "pdf" else EASYOCR_AVAILABLE,
+        "ocr_available": ocr_available if doc_kind == "pdf" else bool(EASYOCR_AVAILABLE or TESSERACT_AVAILABLE),
         "document_type": parsed["document_type"],
         "panel_type": parsed["panel_type"],
         "report_date": parsed["report_date"],

@@ -164,8 +164,8 @@ def _estimate_skew_angle(gray: np.ndarray) -> float:
     angles: List[float] = []
     weights: List[float] = []
     if lines is not None:
-        for seg in lines:
-            x1, y1, x2, y2 = seg[0]
+        for seg in np.asarray(lines).reshape(-1, 4):
+            x1, y1, x2, y2 = seg
             dx = float(x2 - x1)
             dy = float(y2 - y1)
             length = float(np.hypot(dx, dy))
@@ -245,8 +245,8 @@ def preprocess_medical_image(raw_bytes: bytes) -> Dict[str, Any]:
     if longest < 1200:
         scale = min(2.5, 1600.0 / max(longest, 1))
         bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    elif longest > 2600:
-        scale = 2400.0 / float(longest)
+    elif longest > 1900:
+        scale = 1800.0 / float(longest)
         bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
     # 2. Grayscale conversion
@@ -255,8 +255,8 @@ def preprocess_medical_image(raw_bytes: bytes) -> Dict[str, Any]:
     # 3. Deskew / rotation correction
     deskewed, skew_angle, deskew_applied = deskew_grayscale(gray)
 
-    # 4. Noise removal
-    if deskewed.shape[0] * deskewed.shape[1] <= 2_500_000:
+    # 4. Noise removal (fast bilateral filter on large images to avoid CPU timeouts on constrained hosts)
+    if deskewed.shape[0] * deskewed.shape[1] <= 1_200_000:
         denoised = cv2.fastNlMeansDenoising(deskewed, None, h=7, templateWindowSize=7, searchWindowSize=21)
     else:
         denoised = cv2.bilateralFilter(deskewed, d=7, sigmaColor=50, sigmaSpace=50)
