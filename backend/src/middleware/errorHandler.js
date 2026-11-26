@@ -8,13 +8,9 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(err, _req, res, _next) {
   if (err && err.code === 11000) {
-    const keyField = Object.keys(err.keyPattern || {})[0] || "field";
-    const isPhone = keyField.toLowerCase().includes("phone");
     return res.status(409).json({
-      error: isPhone
-        ? "This mobile number is already verified on another account."
-        : "An account with this email address already exists.",
-      code: isPhone ? "DUPLICATE_VERIFIED_PHONE" : "DUPLICATE_EMAIL",
+      error: "An account with this email address already exists.",
+      code: "DUPLICATE_EMAIL",
     });
   }
 
@@ -37,7 +33,6 @@ export function errorHandler(err, _req, res, _next) {
   if (typeof err.remainingAttempts === "number") payload.remainingAttempts = err.remainingAttempts;
   if (typeof err.retryAfterSeconds === "number") payload.retryAfterSeconds = err.retryAfterSeconds;
   if (err.email) payload.email = err.email;
-  if (err.phoneMasked) payload.phoneMasked = err.phoneMasked;
 
   if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test" && status >= 500) {
     // Log only non-sensitive error message/name

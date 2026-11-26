@@ -32,7 +32,7 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    if (!user.emailVerified || !user.phoneVerified || user.accountStatus !== ACCOUNT_STATUS.ACTIVE) {
+    if (!user.emailVerified || user.accountStatus !== ACCOUNT_STATUS.ACTIVE) {
       return res.status(403).json({
         error: "Account verification is incomplete or account is inactive.",
         code: "ACCOUNT_NOT_ACTIVE",

@@ -1,6 +1,6 @@
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App.jsx";
 import * as authApi from "../api/authApi.js";
@@ -22,8 +22,6 @@ vi.mock("../api/authApi.js", () => ({
   registerUser: vi.fn(),
   sendEmailOtp: vi.fn(),
   verifyEmailOtp: vi.fn(),
-  sendPhoneOtp: vi.fn(),
-  verifyPhoneOtp: vi.fn(),
   loginUser: vi.fn(),
   refreshAuthSession: vi.fn(),
   logoutUser: vi.fn(),
@@ -44,7 +42,7 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
 
   it("validates registration inputs and navigates to Email OTP page on success", async () => {
     authApi.registerUser.mockResolvedValueOnce({
-      user: { email: "aarav@gmail.com", phone: "+919876543210" },
+      user: { email: "aarav@gmail.com" },
       nextStep: "VERIFY_EMAIL",
       resendCooldownSeconds: 60,
       delivery: { mode: "development", provider: "nodemailer-smtp", message: "Dev mode active", devOtpPreview: "123456" },
@@ -58,7 +56,6 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: "Aarav Sharma" } });
     fireEvent.change(screen.getByLabelText(/Gmail Address/i), { target: { value: "aarav@gmail.com" } });
-    fireEvent.change(screen.getByLabelText(/Mobile Number/i), { target: { value: "+919876543210" } });
     fireEvent.change(screen.getByLabelText(/^Password \*/i), { target: { value: "Password@123" } });
     fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: "Password@123" } });
     fireEvent.click(screen.getByRole("checkbox"));
@@ -70,26 +67,17 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     expect(screen.getByText(/Development Mode/i)).toBeInTheDocument();
   });
 
-  it("verifies email OTP, sends phone OTP, and activates account on mobile OTP", async () => {
+  it("verifies email OTP, activates account immediately, and proceeds to Sign In", async () => {
     sessionStorage.setItem(
       "sht_pending_verification",
-      JSON.stringify({ email: "aarav@gmail.com", phone: "+919876543210" })
+      JSON.stringify({ email: "aarav@gmail.com" })
     );
     authApi.verifyEmailOtp.mockResolvedValueOnce({
       verified: true,
       emailVerified: true,
-      phoneVerified: false,
-      phoneMasked: "+91******3210",
-      message: "Email verified successfully!",
-    });
-    authApi.sendPhoneOtp.mockResolvedValueOnce({
-      phoneMasked: "+91******3210",
-      resendCooldownSeconds: 60,
-      delivery: { mode: "development", provider: "msg91", message: "Dev mode SMS" },
-    });
-    authApi.verifyPhoneOtp.mockResolvedValueOnce({
-      verified: true,
       accountStatus: "ACTIVE",
+      nextStep: "LOGIN",
+      message: "Email verified successfully. Your account is now active.",
     });
 
     render(
@@ -104,22 +92,12 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     fireEvent.click(screen.getByRole("button", { name: /Verify Email OTP/i }));
 
     expect(
-      await screen.findByRole("heading", { name: /Email Verified Successfully!/i })
+      await screen.findByRole("heading", { name: /Account Verified & Active!/i })
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Continue to Mobile OTP Verification/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Proceed to Sign In/i }));
 
     expect(
-      await screen.findByRole("heading", { name: /Verify your mobile number/i })
-    ).toBeInTheDocument();
-    await waitFor(() => expect(authApi.sendPhoneOtp).toHaveBeenCalledWith("aarav@gmail.com"));
-
-    "654321".split("").forEach((digit, idx) => {
-      fireEvent.change(screen.getByLabelText(`OTP digit ${idx + 1}`), { target: { value: digit } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Verify Mobile & Activate Account/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Account Fully Verified & Active!/i })
+      await screen.findByRole("heading", { name: /Sign in to Smart Health Triage/i })
     ).toBeInTheDocument();
   });
 
@@ -155,7 +133,6 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
         email: "aarav@gmail.com",
         role: "PATIENT",
         emailVerified: true,
-        phoneVerified: true,
       },
     });
     fireEvent.click(within(main).getByRole("button", { name: /^Sign In$/i }));

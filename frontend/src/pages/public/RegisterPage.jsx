@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Phone, User } from "lucide-react";
+import { Mail, User } from "lucide-react";
 import { registerUser } from "../../api/authApi.js";
 import AuthShell from "../../components/auth/AuthShell.jsx";
 import PasswordInput from "../../components/auth/PasswordInput.jsx";
@@ -9,7 +9,6 @@ import Button from "../../components/ui/Button.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,128}$/;
-const PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
 
 export default function RegisterPage() {
   const {
@@ -21,7 +20,6 @@ export default function RegisterPage() {
     defaultValues: {
       name: "",
       email: "",
-      phone: "+91",
       role: "PATIENT",
       password: "",
       confirmPassword: "",
@@ -49,11 +47,9 @@ export default function RegisterPage() {
     setServerError("");
     setIsSubmitting(true);
     try {
-      const cleanedPhone = data.phone.trim().replace(/[\s\-().]/g, "");
       const res = await registerUser({
         name: data.name.trim(),
         email: data.email.trim(),
-        phone: cleanedPhone,
         role: data.role,
         password: data.password,
         confirmPassword: data.confirmPassword,
@@ -62,7 +58,6 @@ export default function RegisterPage() {
 
       const pending = {
         email: res.user?.email || data.email.trim(),
-        phone: res.user?.phone || cleanedPhone,
         delivery: res.delivery || null,
         resendCooldownSeconds: res.resendCooldownSeconds || 60,
       };
@@ -83,9 +78,9 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      stepBadge="Step 1 of 3 · Create Account"
+      stepBadge="Step 1 of 2 · Create Account"
       title="Create your Smart Health account"
-      subtitle="Verify your Gmail address and mobile number to activate secure access."
+      subtitle="Verify your Gmail address to activate your secure Smart Health Triage account."
       footer={
         <>
           Already have an account?{" "}
@@ -122,53 +117,28 @@ export default function RegisterPage() {
                     {errors.name && <p className="mt-1 text-xs font-medium text-[#DC2626]">{errors.name.message}</p>}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                      <label htmlFor="reg-email" className="sht-label">
-                        Gmail Address *
-                      </label>
-                      <div className="relative">
-                        <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                        <input
-                          id="reg-email"
-                          type="email"
-                          autoComplete="email"
-                          placeholder="you@gmail.com"
-                          className="sht-input !pl-10"
-                          {...register("email", {
-                            required: "Gmail address is required",
-                            pattern: {
-                              value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                              message: "Enter a valid email address",
-                            },
-                          })}
-                        />
-                      </div>
-                      {errors.email && <p className="mt-1 text-xs font-medium text-[#DC2626]">{errors.email.message}</p>}
+                <div>
+                  <label htmlFor="reg-email" className="sht-label">
+                    Gmail Address *
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      id="reg-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@gmail.com"
+                      className="sht-input !pl-10"
+                      {...register("email", {
+                        required: "Gmail address is required",
+                        pattern: {
+                          value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+                          message: "Enter a valid email address",
+                        },
+                      })}
+                    />
                   </div>
-
-                  <div>
-                      <label htmlFor="reg-phone" className="sht-label">
-                        Mobile Number (with country code) *
-                      </label>
-                      <div className="relative">
-                        <Phone className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                        <input
-                          id="reg-phone"
-                          type="tel"
-                          autoComplete="tel"
-                          placeholder="+919876543210"
-                          className="sht-input !pl-10"
-                          {...register("phone", {
-                            required: "Mobile number with country code is required",
-                            validate: (val) =>
-                              PHONE_REGEX.test(val.trim().replace(/[\s\-().]/g, "")) ||
-                              "Include country code (e.g. +919876543210)",
-                          })}
-                        />
-                      </div>
-                      {errors.phone && <p className="mt-1 text-xs font-medium text-[#DC2626]">{errors.phone.message}</p>}
-                  </div>
+                  {errors.email && <p className="mt-1 text-xs font-medium text-[#DC2626]">{errors.email.message}</p>}
                 </div>
 
                 <div>

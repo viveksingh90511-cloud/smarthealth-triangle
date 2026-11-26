@@ -28,12 +28,10 @@
 
 | Method | Endpoint | Auth / Role | Validation & Behavior |
 | :---: | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public (Rate-limited) | Validates `name`, Gmail, E.164 `phone`, strong `password`, `acceptTerms: true`, `role` (`PATIENT`/`DOCTOR`; `ADMIN` -> `403`). Auto-creates `PatientProfile` or `PENDING` `DoctorProfile`. Stores bcrypt hash & HMAC OTP (`201`). |
+| `POST` | `/api/auth/register` | Public (Rate-limited) | Validates `name`, Gmail, optional E.164 `phone`, strong `password`, `acceptTerms: true`, `role` (`PATIENT`/`DOCTOR`; `ADMIN` -> `403`). Auto-creates `PatientProfile` or `PENDING` `DoctorProfile`. Stores bcrypt hash & HMAC OTP (`201`). |
 | `POST` | `/api/auth/send-email-otp` | Public (`60s` cooldown) | Issues fresh 6-digit single-use Email OTP (`5 min` TTL). |
-| `POST` | `/api/auth/verify-email-otp` | Public (Max `5` attempts) | Verifies `{ email, otp }`, sets `emailVerified: true`. |
-| `POST` | `/api/auth/send-phone-otp` | Public (`60s` cooldown) | Requires `emailVerified: true`; sends 6-digit SMS OTP (`503` in production if SMS credentials missing). |
-| `POST` | `/api/auth/verify-phone-otp` | Public (Max `5` attempts) | Verifies `{ email, otp }`, sets `phoneVerified: true` & `accountStatus: "ACTIVE"`. |
-| `POST` | `/api/auth/login` | Public (5-fail lockout) | Requires verified email + phone & active status (`403` otherwise). Returns JWT `accessToken` + HttpOnly `sht_refresh_token` cookie (`7d` or `30d`). |
+| `POST` | `/api/auth/verify-email-otp` | Public (Max `5` attempts) | Verifies `{ email, otp }`, sets `emailVerified: true` & `accountStatus: "ACTIVE"`. |
+| `POST` | `/api/auth/login` | Public (5-fail lockout) | Requires verified Gmail & active status (`403` otherwise). Returns JWT `accessToken` + HttpOnly `sht_refresh_token` cookie (`7d` or `30d`). |
 | `POST` | `/api/auth/refresh` | HttpOnly Cookie | Rotates refresh token; replay detection revokes entire token family (`401`). |
 | `POST` | `/api/auth/logout` | HttpOnly Cookie | Revokes refresh token and clears cookie (`200`). |
 | `POST` | `/api/auth/forgot-password` | Public (Rate-limited) | Generic `200` response; issues password-reset OTP if account exists. |

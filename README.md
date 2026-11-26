@@ -11,7 +11,7 @@
 | Phase | Deliverable | Status |
 | :---: | :--- | :---: |
 | **Phase 1–3** | Historical dataset audit (`4,920` rows: `93.82%` duplicates / `97.62%` test leakage), primary MIT `Disease-Symptom-Extensive-Clean` curation (`56,762` unique records, `60` diseases, `179` canonical symptoms, `StratifiedGroupKFold`), 9-model benchmark & calibration (`BernoulliNB_alpha0.1`), 5 backup checkpoints, permutation importance, OOD detection, FastAPI inference + OCR API | **Completed & Tested** |
-| **Phase 4–8** | Express + MongoDB backend (Mongoose models, JWT + refresh-token rotation + RBAC, Email/SMS OTP verification, EN/Hindi/Hinglish multi-turn state machine, Gemini/fallback entity extractor, independent Emergency Safety Engine, Triage Decision Engine, Specialist Mapper with GP fallback, Doctor directory, conflict-locked appointments, consultation notes, Multer+OCR medical reports, Admin RBAC, idempotent seeder) | **Completed & Tested** |
+| **Phase 4–8** | Express + MongoDB backend (Mongoose models, JWT + refresh-token rotation + RBAC, Gmail OTP verification, EN/Hindi/Hinglish multi-turn state machine, Gemini/fallback entity extractor, independent Emergency Safety Engine, Triage Decision Engine, Specialist Mapper with GP fallback, Doctor directory, conflict-locked appointments, consultation notes, Multer+OCR medical reports, Admin RBAC, idempotent seeder) | **Completed & Tested** |
 | **Phase 9–13** | Full React + Vite + Tailwind frontend (`frontend/src/api/*`) wired across all Patient, Doctor & Admin portals with calibrated ML bars, explainability chips, OOD/uncertainty warnings, slot booking locks, OCR verification UI, and dev-only preview compatibility | **Completed & Tested** |
 | **Phase 14** | Docker Compose (`mongo:7`, `ml-service`, `backend`, `frontend`), live 3-service E2E smoke verification, `PROJECT_AUDIT.md`, `API-documentation.md`, and `FINAL_PROJECT_REPORT.md` | **Completed & Tested** |
 
@@ -116,7 +116,7 @@ Open **http://localhost:5173**. Use **Local Seeded Accounts (Real JWT Login)** o
 - **Doctor (Pending Verification):** `sana.khan@gmail.com` / `Doctor@123`
 - **Admin:** `admin.demo@gmail.com` / `Admin@123`
 
-*(Note: Optional `GEMINI_API_KEY`, Gmail SMTP, and MSG91/Twilio credentials can be added in `backend/.env`; without them, safe deterministic EN/Hindi/Hinglish fallbacks and development OTP previews are active. The ML & OCR service runs `PyMuPDF` + `OpenCV` + `EasyOCR` in `ml-service/.venv` as well as in the Linux Docker container.)*
+*(Note: Optional `GEMINI_API_KEY` and Gmail SMTP credentials can be added in `backend/.env`; without them, safe deterministic EN/Hindi/Hinglish fallbacks and development Gmail OTP previews are active. The ML & OCR service runs `PyMuPDF` + `OpenCV` + `EasyOCR` in `ml-service/.venv` as well as in the Linux Docker container.)*
 
 ---
 

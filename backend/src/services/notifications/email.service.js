@@ -85,15 +85,95 @@ function buildOtpEmailTemplate({ recipientName, otp, purpose, expiryMinutes }) {
   };
 }
 
+function parseSenderAddress(emailFrom, emailUser) {
+  const raw = String(emailFrom || emailUser || "").trim();
+  const match = raw.match(/^(.*)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^"|"$/g, "") || "Smart Health Triage",
+      email: match[2].trim(),
+    };
+  }
+  return {
+    name: "Smart Health Triage",
+    email: emailUser || raw || "no-reply@smarthealthtriage.local",
+  };
+}
+
+function getCleanAppPassword() {
+  return String(env.emailAppPassword || "").replace(/\s+/g, "");
+}
+
+export function getEmailProviderStatus() {
+  const hasGmailSmtp = Boolean(env.emailUser && getCleanAppPassword());
+  const sender = parseSenderAddress(env.emailFrom, env.emailUser);
+  const hasBrevoSender = Boolean(env.emailUser || (sender.email && !sender.email.endsWith(".local")));
+  const hasBrevo = Boolean(env.brevoApiKey && hasBrevoSender);
+
+  if (env.emailProvider === "brevo") {
+    return hasBrevo
+      ? { configured: true, provider: "brevo-http" }
+      : { configured: false, provider: "none" };
+  }
+  if (env.emailProvider === "gmail") {
+    return hasGmailSmtp
+      ? { configured: true, provider: "gmail-smtp" }
+      : { configured: false, provider: "none" };
+  }
+  if (hasGmailSmtp) {
+    return { configured: true, provider: "gmail-smtp" };
+  }
+  if (hasBrevo) {
+    return { configured: true, provider: "brevo-http" };
+  }
+  return { configured: false, provider: "none" };
+}
+
 export function isEmailProviderConfigured() {
-  return Boolean(env.emailUser && env.emailAppPassword);
+  return getEmailProviderStatus().configured;
+}
+
+async function sendViaBrevo({ to, recipientName, template, fetchFn = fetch }) {
+  const sender = parseSenderAddress(env.emailFrom, env.emailUser);
+  const response = await fetchFn("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": env.brevoApiKey,
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to, name: recipientName || to }],
+      subject: template.subject,
+      htmlContent: template.html,
+      textContent: template.text,
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+
+  if (!response.ok) {
+    throw new AuthError(
+      "Failed to deliver email OTP via Brevo API.",
+      502,
+      "EMAIL_DELIVERY_FAILED"
+    );
+  }
+
+  const data = await response.json().catch(() => ({}));
+  return {
+    mode: "live",
+    configured: true,
+    provider: "brevo-http",
+    messageId: data.messageId || null,
+  };
 }
 
 /**
- * Send a 6-digit OTP email via configured SMTP (Gmail / custom Nodemailer transport).
+ * Send a 6-digit OTP email via configured SMTP (Gmail App Password) or free Brevo HTTP API.
  * Never fakes delivery in production; clearly signals development mode when credentials are absent in dev.
  */
-export async function sendOtpEmail({ to, recipientName, otp, purpose }) {
+export async function sendOtpEmail({ to, recipientName, otp, purpose, fetchFn = fetch }) {
   const template = buildOtpEmailTemplate({
     recipientName,
     otp,
@@ -101,10 +181,12 @@ export async function sendOtpEmail({ to, recipientName, otp, purpose }) {
     expiryMinutes: env.otpExpiryMinutes,
   });
 
-  if (!isEmailProviderConfigured()) {
+  const providerStatus = getEmailProviderStatus();
+
+  if (!providerStatus.configured) {
     if (env.isProduction) {
       throw new AuthError(
-        "Email OTP provider is not configured on the server. Set EMAIL_USER and EMAIL_APP_PASSWORD.",
+        "Email OTP provider is not configured on the server. Set EMAIL_USER and EMAIL_APP_PASSWORD (or BREVO_API_KEY).",
         503,
         "EMAIL_PROVIDER_NOT_CONFIGURED"
       );
@@ -120,28 +202,44 @@ export async function sendOtpEmail({ to, recipientName, otp, purpose }) {
     };
   }
 
+  if (providerStatus.provider === "brevo-http") {
+    return sendViaBrevo({ to, recipientName, template, fetchFn });
+  }
+
+  const cleanPassword = getCleanAppPassword();
   const transporter = nodemailer.createTransport({
     host: env.smtpHost,
     port: env.smtpPort,
     secure: env.smtpSecure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user: env.emailUser,
-      pass: env.emailAppPassword,
+      pass: cleanPassword,
     },
   });
 
-  const info = await transporter.sendMail({
-    from: env.emailFrom,
-    to,
-    subject: template.subject,
-    text: template.text,
-    html: template.html,
-  });
+  try {
+    const info = await transporter.sendMail({
+      from: env.emailFrom,
+      to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
 
-  return {
-    mode: "live",
-    configured: true,
-    provider: "nodemailer-smtp",
-    messageId: info.messageId,
-  };
+    return {
+      mode: "live",
+      configured: true,
+      provider: "nodemailer-smtp",
+      messageId: info.messageId,
+    };
+  } catch {
+    throw new AuthError(
+      "Failed to send verification email via Gmail SMTP. Verify EMAIL_USER and Google App Password.",
+      502,
+      "EMAIL_DELIVERY_FAILED"
+    );
+  }
 }

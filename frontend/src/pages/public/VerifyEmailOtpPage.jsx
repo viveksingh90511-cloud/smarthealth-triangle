@@ -52,17 +52,12 @@ export default function VerifyEmailOtpPage() {
     setSubmitting(true);
     try {
       const res = await verifyEmailOtp({ email: email.trim(), otp });
-      const nextPending = {
-        email: email.trim(),
-        phoneMasked: res.phoneMasked,
-        emailVerified: true,
-      };
-      sessionStorage.setItem("sht_pending_verification", JSON.stringify(nextPending));
+      sessionStorage.removeItem("sht_pending_verification");
       setVerifiedInfo(res);
       addToast({
         type: "success",
-        title: "Email Verified!",
-        message: "Proceeding to mobile number verification.",
+        title: "Account Activated",
+        message: "Your Gmail address is verified. You can now sign in.",
       });
     } catch (err) {
       setError(err.message || "Failed to verify OTP.");
@@ -95,9 +90,9 @@ export default function VerifyEmailOtpPage() {
 
   return (
     <AuthShell
-      stepBadge="Step 2 of 3 · Email Verification"
+      stepBadge="Step 2 of 2 · Gmail Verification"
       title="Verify your Gmail address"
-      subtitle="Enter the 6-digit verification code sent to your email. Codes expire after 5 minutes."
+      subtitle="Enter the 6-digit OTP sent to your Gmail address to activate your account."
       footer={
           <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
             Back to Sign In
@@ -109,19 +104,15 @@ export default function VerifyEmailOtpPage() {
                   <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#16A34A]">
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#102A43]">Email Verified Successfully!</h2>
+                  <h2 className="text-lg font-extrabold text-[#102A43]">Account Verified &amp; Active!</h2>
                   <p className="text-sm text-[#64748B]">{verifiedInfo.message}</p>
                   <Button
                     variant="secondary"
                     size="lg"
                     className="w-full"
-                    onClick={() =>
-                      navigate("/verify-phone", {
-                        state: { email: email.trim(), phoneMasked: verifiedInfo.phoneMasked },
-                      })
-                    }
+                    onClick={() => navigate("/login")}
                   >
-                    Continue to Mobile OTP Verification
+                    Proceed to Sign In
                   </Button>
                 </div>
                 ) : (

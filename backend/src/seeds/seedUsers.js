@@ -172,7 +172,6 @@ const DEMO_USERS = [
             passwordHash,
             role: item.role,
             emailVerified: true,
-            phoneVerified: true,
             accountStatus: ACCOUNT_STATUS.ACTIVE,
             termsAcceptedAt: new Date(),
           });

@@ -34,12 +34,14 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
       trim: true,
     },
     normalizedPhone: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
       trim: true,
     },
     passwordHash: {
@@ -54,10 +56,6 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
     emailVerified: {
-      type: Boolean,
-      default: false,
-    },
-    phoneVerified: {
       type: Boolean,
       default: false,
     },
@@ -102,15 +100,5 @@ const userSchema = new mongoose.Schema(
 
 // Prevent duplicate Gmail registrations
 userSchema.index({ normalizedEmail: 1 }, { unique: true });
-
-// Prevent duplicate verified mobile registrations while allowing unverified records
-// not to permanently block the legitimate owner of a mistyped phone number.
-userSchema.index(
-  { normalizedPhone: 1 },
-  {
-    unique: true,
-    partialFilterExpression: { phoneVerified: true },
-  }
-);
 
 export const User = mongoose.models.User || mongoose.model("User", userSchema);

@@ -102,7 +102,6 @@ export function createAdminController() {
             role: u.role,
             status: u.accountStatus,
             emailVerified: u.emailVerified,
-            phoneVerified: u.phoneVerified,
             createdAt: u.createdAt,
           })),
         });

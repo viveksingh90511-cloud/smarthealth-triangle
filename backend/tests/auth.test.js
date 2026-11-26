@@ -10,14 +10,13 @@ import { env } from "../src/config/env.js";
 import { OTP_PURPOSES, OtpVerification } from "../src/models/OtpVerification.model.js";
 import { RefreshToken } from "../src/models/RefreshToken.model.js";
 import { ACCOUNT_STATUS, USER_ROLES, User } from "../src/models/User.model.js";
-import { sendOtpEmail } from "../src/services/notifications/email.service.js";
-import { sendOtpSms } from "../src/services/notifications/sms.service.js";
+import { getRefreshCookieOptions } from "../src/services/auth/token.service.js";
+import { getEmailProviderStatus, sendOtpEmail } from "../src/services/notifications/email.service.js";
 
 const TEST_MONGO_URI = "mongodb://127.0.0.1:27017/smart-health-triage-auth-test";
 
-describe("Smart Health Triage — Complete Authentication System (23 Scenarios)", () => {
+describe("Smart Health Triage — Complete Authentication System (Gmail OTP)", () => {
   const sentEmails = [];
-  const sentSms = [];
   let app;
 
   before(async () => {
@@ -33,10 +32,6 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
       sendEmailFn: async (payload) => {
         sentEmails.push(payload);
         return { mode: "test-spy", configured: true, provider: "test-smtp" };
-      },
-      sendSmsFn: async (payload) => {
-        sentSms.push(payload);
-        return { mode: "test-spy", configured: true, provider: "test-sms" };
       },
     });
   });
@@ -61,7 +56,7 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
       .expect(400);
     assert.equal(badEmail.body.code, "VALIDATION_ERROR");
 
-    // 3. Invalid mobile number (missing country code)
+    // 3. Invalid optional mobile number (missing country code) still rejected when provided
     const badPhone = await request(app)
       .post("/api/auth/register")
       .send({
@@ -81,7 +76,6 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
       .send({
         name: "Fake Admin",
         email: "fakeadmin@gmail.com",
-        phone: "+919876543299",
         password: "Password@123",
         confirmPassword: "Password@123",
         acceptTerms: true,
@@ -89,13 +83,12 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
       })
       .expect(403);
 
-    // 1. Valid registration
+    // 1. Valid Gmail-only registration (no phone required)
     const reg = await request(app)
       .post("/api/auth/register")
       .send({
         name: "Aarav Sharma",
         email: "Aarav.Test@Gmail.com",
-        phone: "+91 98765-43210",
         password: "Password@123",
         confirmPassword: "Password@123",
         acceptTerms: true,
@@ -105,7 +98,6 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
 
     assert.equal(reg.body.nextStep, "VERIFY_EMAIL");
     assert.equal(reg.body.user.emailVerified, false);
-    assert.equal(reg.body.user.phoneVerified, false);
     assert.equal(reg.body.user.accountStatus, ACCOUNT_STATUS.PENDING_VERIFICATION);
     assert.equal(reg.body.user.passwordHash, undefined);
 
@@ -187,63 +179,33 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
     assert.equal(sentEmails.length, 2);
     const freshEmailOtp = sentEmails[1].otp;
 
-    // 7. Verify correct email OTP
+    // 7. Verify correct email OTP -> immediately activates account
     const verifyEmail = await request(app)
       .post("/api/auth/verify-email-otp")
       .send({ email, otp: freshEmailOtp })
       .expect(200);
     assert.equal(verifyEmail.body.emailVerified, true);
-    assert.equal(verifyEmail.body.phoneVerified, false);
-    assert.equal(verifyEmail.body.accountStatus, ACCOUNT_STATUS.PENDING_VERIFICATION);
+    assert.equal(verifyEmail.body.accountStatus, ACCOUNT_STATUS.ACTIVE);
+    assert.equal(verifyEmail.body.nextStep, "LOGIN");
 
     // Verify OTP cannot be reused
     await request(app)
       .post("/api/auth/verify-email-otp")
       .send({ email, otp: freshEmailOtp })
       .expect(400);
-
-    // 15b. Login STILL blocked while phone is unverified
-    const phoneUnverified = await request(app)
-      .post("/api/auth/login")
-      .send({ email, password: "Password@123" })
-      .expect(403);
-    assert.equal(phoneUnverified.body.code, "PHONE_NOT_VERIFIED");
   });
 
-  it("Scenarios 5, 11, 12: sends SMS OTP, verifies mobile, activates account, and prevents duplicate verified mobile", async () => {
+  it("Mobile OTP endpoints are removed and return 404; Gmail-verified user can sign in directly", async () => {
     const email = "aarav.test@gmail.com";
 
-    // 11. Send SMS OTP
-    const smsRes = await request(app)
-      .post("/api/auth/send-phone-otp")
-      .send({ email })
-      .expect(200);
-    assert.ok(smsRes.body.phoneMasked);
-    assert.equal(sentSms.length, 1);
-    assert.equal(sentSms[0].to, "+919876543210");
-    assert.match(sentSms[0].otp, /^\d{6}$/);
+    await request(app).post("/api/auth/send-phone-otp").send({ email }).expect(404);
+    await request(app).post("/api/auth/verify-phone-otp").send({ email, otp: "123456" }).expect(404);
 
-    // 12. Verify mobile OTP -> activates account
-    const verifyPhone = await request(app)
-      .post("/api/auth/verify-phone-otp")
-      .send({ email, otp: sentSms[0].otp })
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email, password: "Password@123" })
       .expect(200);
-    assert.equal(verifyPhone.body.phoneVerified, true);
-    assert.equal(verifyPhone.body.accountStatus, ACCOUNT_STATUS.ACTIVE);
-
-    // 5. Duplicate verified mobile registration rejected
-    const dupPhone = await request(app)
-      .post("/api/auth/register")
-      .send({
-        name: "Another User",
-        email: "another.user@gmail.com",
-        phone: "+919876543210",
-        password: "Password@123",
-        confirmPassword: "Password@123",
-        acceptTerms: true,
-      })
-      .expect(409);
-    assert.equal(dupPhone.body.code, "DUPLICATE_VERIFIED_PHONE");
+    assert.ok(loginRes.body.accessToken);
   });
 
   it("Scenarios 13, 14, 21, 23: login, wrong password, /me protection, refresh rotation, replay detection & logout", async () => {
@@ -415,7 +377,6 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
         passwordHash,
         role,
         emailVerified: true,
-        phoneVerified: true,
         accountStatus: ACCOUNT_STATUS.ACTIVE,
         termsAcceptedAt: new Date(),
       });
@@ -461,27 +422,79 @@ describe("Smart Health Triage — Complete Authentication System (23 Scenarios)"
     assert.equal(blocked.body.code, "RATE_LIMIT_EXCEEDED");
   });
 
-  it("Production guard: refuses to simulate Email or SMS OTP delivery when credentials are missing", async () => {
+  it("Production guard: refuses to simulate Email OTP delivery when credentials are missing", async () => {
     const prevProd = env.isProduction;
     const prevEmailUser = env.emailUser;
-    const prevMsg91 = env.msg91AuthKey;
+    const prevAppPassword = env.emailAppPassword;
+    const prevBrevoKey = env.brevoApiKey;
     try {
       env.isProduction = true;
       env.emailUser = "";
-      env.msg91AuthKey = "";
+      env.emailAppPassword = "";
+      env.brevoApiKey = "";
+
+      assert.deepEqual(getEmailProviderStatus(), { configured: false, provider: "none" });
 
       await assert.rejects(
         () => sendOtpEmail({ to: "test@gmail.com", recipientName: "Test", otp: "123456", purpose: "EMAIL_VERIFICATION" }),
         (err) => err.statusCode === 503 && err.code === "EMAIL_PROVIDER_NOT_CONFIGURED"
       );
-      await assert.rejects(
-        () => sendOtpSms({ to: "+919876543210", otp: "123456" }),
-        (err) => err.statusCode === 503 && err.code === "SMS_PROVIDER_NOT_CONFIGURED"
-      );
     } finally {
       env.isProduction = prevProd;
       env.emailUser = prevEmailUser;
-      env.msg91AuthKey = prevMsg91;
+      env.emailAppPassword = prevAppPassword;
+      env.brevoApiKey = prevBrevoKey;
+    }
+  });
+
+  it("Free Gmail OTP provider & cross-origin cookie support: supports Brevo free HTTP fallback and COOKIE_SAME_SITE=none", async () => {
+    const prevProvider = env.emailProvider;
+    const prevEmailUser = env.emailUser;
+    const prevEmailFrom = env.emailFrom;
+    const prevAppPassword = env.emailAppPassword;
+    const prevBrevoKey = env.brevoApiKey;
+    const prevSameSite = env.cookieSameSite;
+
+    try {
+      env.emailProvider = "auto";
+      env.emailUser = "sender@gmail.com";
+      env.emailFrom = "Smart Health Triage <sender@gmail.com>";
+      env.emailAppPassword = "";
+      env.brevoApiKey = "xkeysib-test-free-key";
+
+      assert.deepEqual(getEmailProviderStatus(), { configured: true, provider: "brevo-http" });
+
+      let capturedHeaders = null;
+      const result = await sendOtpEmail({
+        to: "patient@gmail.com",
+        recipientName: "Patient",
+        otp: "654321",
+        purpose: "EMAIL_VERIFICATION",
+        fetchFn: async (_url, opts) => {
+          capturedHeaders = opts.headers;
+          return {
+            ok: true,
+            json: async () => ({ messageId: "<brevo-msg-123>" }),
+          };
+        },
+      });
+
+      assert.equal(capturedHeaders["api-key"], "xkeysib-test-free-key");
+      assert.equal(result.mode, "live");
+      assert.equal(result.provider, "brevo-http");
+      assert.equal(result.messageId, "<brevo-msg-123>");
+
+      env.cookieSameSite = "none";
+      const cookieOpts = getRefreshCookieOptions(60_000);
+      assert.equal(cookieOpts.sameSite, "none");
+      assert.equal(cookieOpts.secure, true);
+    } finally {
+      env.emailProvider = prevProvider;
+      env.emailUser = prevEmailUser;
+      env.emailFrom = prevEmailFrom;
+      env.emailAppPassword = prevAppPassword;
+      env.brevoApiKey = prevBrevoKey;
+      env.cookieSameSite = prevSameSite;
     }
   });
 });

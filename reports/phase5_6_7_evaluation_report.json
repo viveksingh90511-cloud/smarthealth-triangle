@@ -290,8 +290,8 @@
   "phase5_and_6_all_9_models_comparison": {
     "0_Dummy_Baseline": {
       "description": "Naive prior baseline",
-      "fit_time_seconds": 0.1,
-      "inference_latency_ms_per_sample": 0.0038,
+      "fit_time_seconds": 0.48,
+      "inference_latency_ms_per_sample": 0.0115,
       "cv_3fold_macro_f1_mean": 0.0007,
       "cv_3fold_macro_f1_std": 0.0,
       "cv_3fold_balanced_accuracy_mean": 0.0167,
@@ -350,8 +350,8 @@
     },
     "1_Logistic_Regression": {
       "description": "Linear multinomial classifier with L2 penalty, MaxAbsScaler, and balanced class weights",
-      "fit_time_seconds": 7.67,
-      "inference_latency_ms_per_sample": 0.0052,
+      "fit_time_seconds": 28.81,
+      "inference_latency_ms_per_sample": 0.0161,
       "cv_3fold_macro_f1_mean": 0.9218,
       "cv_3fold_macro_f1_std": 0.0011,
       "cv_3fold_balanced_accuracy_mean": 0.9261,
@@ -410,8 +410,8 @@
     },
     "2_Decision_Tree": {
       "description": "CART Decision Tree without unnecessary feature scaling, class_weight='balanced'",
-      "fit_time_seconds": 1.9,
-      "inference_latency_ms_per_sample": 0.0053,
+      "fit_time_seconds": 4.99,
+      "inference_latency_ms_per_sample": 0.0109,
       "cv_3fold_macro_f1_mean": 0.559,
       "cv_3fold_macro_f1_std": 0.0125,
       "cv_3fold_balanced_accuracy_mean": 0.453,
@@ -470,8 +470,8 @@
     },
     "3_Random_Forest": {
       "description": "Bagged ensemble of 200 unpruned trees on binary features, class_weight='balanced_subsample'",
-      "fit_time_seconds": 5.5,
-      "inference_latency_ms_per_sample": 0.1109,
+      "fit_time_seconds": 9.22,
+      "inference_latency_ms_per_sample": 0.2306,
       "cv_3fold_macro_f1_mean": 0.9209,
       "cv_3fold_macro_f1_std": 0.0011,
       "cv_3fold_balanced_accuracy_mean": 0.9242,
@@ -530,8 +530,8 @@
     },
     "4_Extra_Trees": {
       "description": "Extremely Randomized Trees ensemble (200 estimators), class_weight='balanced_subsample'",
-      "fit_time_seconds": 7.89,
-      "inference_latency_ms_per_sample": 0.1037,
+      "fit_time_seconds": 14.93,
+      "inference_latency_ms_per_sample": 0.124,
       "cv_3fold_macro_f1_mean": 0.9213,
       "cv_3fold_macro_f1_std": 0.0007,
       "cv_3fold_balanced_accuracy_mean": 0.9244,
@@ -590,8 +590,8 @@
     },
     "5_Support_Vector_Machine": {
       "description": "Linear Support Vector Machine wrapped in 3-fold Platt scaling (CalibratedClassifierCV) for calibrated probabilities",
-      "fit_time_seconds": 8.14,
-      "inference_latency_ms_per_sample": 0.0419,
+      "fit_time_seconds": 17.07,
+      "inference_latency_ms_per_sample": 0.0597,
       "cv_3fold_macro_f1_mean": 0.9193,
       "cv_3fold_macro_f1_std": 0.0009,
       "cv_3fold_balanced_accuracy_mean": 0.9214,
@@ -650,8 +650,8 @@
     },
     "6_K_Nearest_Neighbors": {
       "description": "Distance-weighted K-Nearest Neighbors (k=15) using Cosine similarity across binary symptom vectors",
-      "fit_time_seconds": 0.2,
-      "inference_latency_ms_per_sample": 1.1654,
+      "fit_time_seconds": 0.25,
+      "inference_latency_ms_per_sample": 1.9975,
       "cv_3fold_macro_f1_mean": 0.92,
       "cv_3fold_macro_f1_std": 0.0007,
       "cv_3fold_balanced_accuracy_mean": 0.9213,
@@ -710,8 +710,8 @@
     },
     "7_XGBoost": {
       "description": "Histogram-based Gradient Boosted Decision Trees (XGBoost) trained with balanced sample weights",
-      "fit_time_seconds": 70.15,
-      "inference_latency_ms_per_sample": 0.119,
+      "fit_time_seconds": 132.7,
+      "inference_latency_ms_per_sample": 0.1692,
       "cv_3fold_macro_f1_mean": 0.9203,
       "cv_3fold_macro_f1_std": 0.0004,
       "cv_3fold_balanced_accuracy_mean": 0.9231,
@@ -770,8 +770,8 @@
     },
     "8_LightGBM": {
       "description": "Leaf-wise Gradient Boosted Decision Trees (LightGBM) with class_weight='balanced'",
-      "fit_time_seconds": 31.1,
-      "inference_latency_ms_per_sample": 0.5455,
+      "fit_time_seconds": 71.39,
+      "inference_latency_ms_per_sample": 1.0989,
       "cv_3fold_macro_f1_mean": 0.9169,
       "cv_3fold_macro_f1_std": 0.0014,
       "cv_3fold_balanced_accuracy_mean": 0.9188,
@@ -830,8 +830,8 @@
     },
     "9_Bernoulli_Naive_Bayes": {
       "description": "Bernoulli Naive Bayes explicitly modeling binary symptom presence AND absence probabilities",
-      "fit_time_seconds": 0.78,
-      "inference_latency_ms_per_sample": 0.0128,
+      "fit_time_seconds": 1.28,
+      "inference_latency_ms_per_sample": 0.0191,
       "cv_3fold_macro_f1_mean": 0.923,
       "cv_3fold_macro_f1_std": 0.002,
       "cv_3fold_balanced_accuracy_mean": 0.9255,
@@ -897,7 +897,7 @@
         "penalty": "l2",
         "class_weight": "balanced"
       },
-      "fit_time_sec": 14.48,
+      "fit_time_sec": 23.48,
       "train_macro_f1": 0.9272,
       "val_macro_f1": 0.9215,
       "val_balanced_accuracy": 0.9261,
@@ -931,7 +931,7 @@
         "penalty": "l2",
         "class_weight": "balanced"
       },
-      "fit_time_sec": 12.08,
+      "fit_time_sec": 20.06,
       "train_macro_f1": 0.9285,
       "val_macro_f1": 0.9219,
       "val_balanced_accuracy": 0.9263,
@@ -946,7 +946,7 @@
       "hyperparameters": {
         "alpha": 0.1
       },
-      "fit_time_sec": 0.55,
+      "fit_time_sec": 1.11,
       "train_macro_f1": 0.9254,
       "val_macro_f1": 0.921,
       "val_balanced_accuracy": 0.9232,
@@ -978,7 +978,7 @@
         "max_depth": 35,
         "min_samples_leaf": 3
       },
-      "fit_time_sec": 5.53,
+      "fit_time_sec": 8.82,
       "train_macro_f1": 0.9371,
       "val_macro_f1": 0.9175,
       "val_balanced_accuracy": 0.9175,
@@ -997,7 +997,7 @@
         "reg_alpha": 0.5,
         "reg_lambda": 1.0
       },
-      "fit_time_sec": 28.18,
+      "fit_time_sec": 64.49,
       "train_macro_f1": 0.9479,
       "val_macro_f1": 0.919,
       "val_balanced_accuracy": 0.9217,

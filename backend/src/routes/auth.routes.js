@@ -6,18 +6,15 @@ import { USER_ROLES } from "../models/User.model.js";
 
 export function createAuthRouter({
   sendEmailFn,
-  sendSmsFn,
   disableRateLimit = false,
 } = {}) {
   const router = Router();
-  const controller = createAuthController({ sendEmailFn, sendSmsFn });
+  const controller = createAuthController({ sendEmailFn });
   const limiters = createAuthRateLimiters({ disable: disableRateLimit });
 
   router.post("/register", limiters.registerLimiter, controller.register);
   router.post("/send-email-otp", limiters.otpSendLimiter, controller.sendEmailOtp);
   router.post("/verify-email-otp", limiters.otpVerifyLimiter, controller.verifyEmailOtp);
-  router.post("/send-phone-otp", limiters.otpSendLimiter, controller.sendPhoneOtp);
-  router.post("/verify-phone-otp", limiters.otpVerifyLimiter, controller.verifyPhoneOtp);
 
   router.post("/login", limiters.loginLimiter, controller.login);
   router.post("/refresh", controller.refresh);

@@ -15,16 +15,6 @@ export async function verifyEmailOtp({ email, otp }) {
   return data;
 }
 
-export async function sendPhoneOtp(email) {
-  const { data } = await apiClient.post("/auth/send-phone-otp", { email });
-  return data;
-}
-
-export async function verifyPhoneOtp({ email, otp }) {
-  const { data } = await apiClient.post("/auth/verify-phone-otp", { email, otp });
-  return data;
-}
-
 export async function loginUser({ email, password, rememberMe = false }) {
   const { data } = await apiClient.post("/auth/login", { email, password, rememberMe });
   return data;

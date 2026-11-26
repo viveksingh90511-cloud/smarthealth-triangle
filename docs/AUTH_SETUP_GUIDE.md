@@ -1,6 +1,6 @@
 # Smart Health Triage — Authentication & Provider Setup Guide
 
-This guide explains how to configure MongoDB, JWT secrets, Gmail SMTP (Email OTP), and MSG91 or Twilio (Mobile SMS OTP) for real delivery.
+This guide explains how to configure MongoDB, JWT secrets, and Gmail SMTP (Email OTP) for real delivery.
 
 ---
 
@@ -46,43 +46,16 @@ SMTP_SECURE=true
 
 ---
 
-## 3. Configure Mobile SMS OTP (MSG91 or Twilio)
+## 3. Development Mode vs Production Mode
 
-### Option A: MSG91 (Recommended for Indian Mobile Numbers)
-1. Create an account at **MSG91** (`https://msg91.com`) and complete DLT / sender ID approval as required for Indian telecom regulations.
-2. Create an OTP template containing `##OTP##` and note its **Template ID**.
-3. Generate an **Auth Key** under API Keys and configure `backend/.env`:
-
-```env
-SMS_PROVIDER=msg91
-MSG91_AUTH_KEY=your_msg91_auth_key
-MSG91_TEMPLATE_ID=your_msg91_otp_template_id
-```
-
-### Option B: Twilio SMS API
-1. Create an account at **Twilio** (`https://www.twilio.com/console`).
-2. Obtain your **Account SID**, **Auth Token**, and an SMS-capable **Twilio Phone Number** (E.164 format, e.g. `+14155552671`). Note: trial accounts can only send SMS to verified caller IDs.
-3. Configure `backend/.env`:
-
-```env
-SMS_PROVIDER=twilio
-TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_AUTH_TOKEN=your_twilio_auth_token
-TWILIO_PHONE_NUMBER=+14155552671
-```
-
----
-
-## 4. Development Mode vs Production Mode
-
-| Mode (`NODE_ENV`) | When Email/SMS Credentials Are Missing | When Credentials Are Configured |
+| Mode (`NODE_ENV`) | When Email Credentials Are Missing | When Credentials Are Configured |
 | :--- | :--- | :--- |
-| **`development`** | Clearly labelled **Development Mode** banner appears in the UI with setup instructions and a local dev OTP preview so you can test the full verification workflow locally. | Sends real Gmail SMTP emails and real MSG91/Twilio SMS messages. |
-| **`production`** | **Refuses to simulate delivery** (`503 Service Unavailable`) and never exposes OTP previews or preview role logins. | Sends real Gmail SMTP emails and real MSG91/Twilio SMS messages; sets `Secure` + `SameSite=Strict` cookies. |
+| **`development`** | Clearly labelled **Development Mode** banner appears in the UI with setup instructions and a local dev OTP preview so you can test the full verification workflow locally. | Sends real Gmail SMTP emails. |
+| **`production`** | **Refuses to simulate delivery** (`503 Service Unavailable`) and never exposes OTP previews or preview role logins. | Sends real Gmail SMTP emails; sets `Secure` + `SameSite=Strict` cookies. |
 
 ---
 
-## 5. Seed Demo Verified Accounts (Development Only)
+## 4. Seed Demo Verified Accounts (Development Only)
 
 To quickly test Patient, Doctor, and Admin logins in local development:
 

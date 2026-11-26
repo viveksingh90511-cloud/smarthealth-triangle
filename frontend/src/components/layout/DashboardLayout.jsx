@@ -313,7 +313,7 @@ export default function DashboardLayout() {
               />
               API: {apiOnline === true ? "Connected" : apiOnline === false ? "Offline" : "Checking"}
             </Badge>
-            {!isPreviewMode && user?.emailVerified && user?.phoneVerified && (
+            {!isPreviewMode && user?.emailVerified && (
               <Badge tone="sky" className="hidden sm:inline-flex">
                 <BadgeCheck className="h-3 w-3" />
                 Verified

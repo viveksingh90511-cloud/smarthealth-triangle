@@ -33,6 +33,7 @@ build/
 
 # ML datasets (raw CSVs kept local unless explicitly committed) & trained model binaries
 ml-service/model_artifacts/*.joblib
+!ml-service/model_artifacts/triage_classifier.joblib
 ml-service/model_artifacts/*.pkl
 ml-service/model_artifacts/backups/
 ml-service/data/raw/

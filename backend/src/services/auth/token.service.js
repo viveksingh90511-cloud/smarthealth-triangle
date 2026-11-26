@@ -50,21 +50,31 @@ export function verifyAccessToken(token) {
   }
 }
 
+function resolveCookieSameSite() {
+  const raw = String(env.cookieSameSite || "").toLowerCase();
+  if (["strict", "lax", "none"].includes(raw)) {
+    return raw;
+  }
+  return env.isProduction ? "strict" : "lax";
+}
+
 export function getRefreshCookieOptions(maxAgeMs) {
+  const sameSite = resolveCookieSameSite();
   return {
     httpOnly: true,
-    secure: env.isProduction,
-    sameSite: env.isProduction ? "strict" : "lax",
+    secure: env.isProduction || sameSite === "none",
+    sameSite,
     path: "/api/auth",
     maxAge: maxAgeMs,
   };
 }
 
 export function getClearRefreshCookieOptions() {
+  const sameSite = resolveCookieSameSite();
   return {
     httpOnly: true,
-    secure: env.isProduction,
-    sameSite: env.isProduction ? "strict" : "lax",
+    secure: env.isProduction || sameSite === "none",
+    sameSite,
     path: "/api/auth",
   };
 }
@@ -149,7 +159,6 @@ export async function rotateRefreshSession(rawRefreshToken, { userAgent = "", ip
   if (
     !user ||
     !user.emailVerified ||
-    !user.phoneVerified ||
     user.accountStatus !== ACCOUNT_STATUS.ACTIVE ||
     user.tokenVersion !== payload.tv
   ) {

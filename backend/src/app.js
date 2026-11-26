@@ -11,7 +11,6 @@ import { createApiRouter } from "./routes/index.js";
 export function createApp({
   checkMlHealthFn,
   sendEmailFn,
-  sendSmsFn,
   predictSymptomsFn,
   extractEntitiesFn,
   generateLlmAssessmentFn,
@@ -55,7 +54,6 @@ export function createApp({
     createApiRouter({
       checkMlHealthFn,
       sendEmailFn,
-      sendSmsFn,
       predictSymptomsFn,
       extractEntitiesFn,
       generateLlmAssessmentFn,

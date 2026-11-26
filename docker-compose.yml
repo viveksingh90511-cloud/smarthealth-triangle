@@ -55,6 +55,15 @@ services:
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-compose-dev-refresh-secret-replace-before-real-deployment-64chars}
       - ML_SERVICE_URL=http://ml-service:8000
       - ML_TIMEOUT_MS=8000
+      - COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-strict}
+      - EMAIL_PROVIDER=${EMAIL_PROVIDER:-auto}
+      - EMAIL_USER=${EMAIL_USER:-}
+      - EMAIL_APP_PASSWORD=${EMAIL_APP_PASSWORD:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-465}
+      - SMTP_SECURE=${SMTP_SECURE:-true}
+      - BREVO_API_KEY=${BREVO_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - UPLOAD_DIR=/app/uploads
     volumes:

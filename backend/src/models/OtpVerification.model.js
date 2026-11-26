@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 
 export const OTP_PURPOSES = Object.freeze({
   EMAIL_VERIFICATION: "EMAIL_VERIFICATION",
-  PHONE_VERIFICATION: "PHONE_VERIFICATION",
   PASSWORD_RESET: "PASSWORD_RESET",
 });
 

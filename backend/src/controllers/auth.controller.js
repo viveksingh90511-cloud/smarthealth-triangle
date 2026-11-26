@@ -18,12 +18,10 @@ import {
   signAccessToken,
 } from "../services/auth/token.service.js";
 import { sendOtpEmail } from "../services/notifications/email.service.js";
-import { sendOtpSms } from "../services/notifications/sms.service.js";
 import {
   isValidEmail,
   isValidOtp,
   maskEmail,
-  maskPhone,
   normalizeEmail,
   normalizePhone,
   validatePasswordStrength,
@@ -36,7 +34,6 @@ const DUMMY_HASH = "$2a$04$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
 
 export function createAuthController({
   sendEmailFn = sendOtpEmail,
-  sendSmsFn = sendOtpSms,
 } = {}) {
   return {
     async register(req, res, next) {
@@ -58,9 +55,15 @@ export function createAuthController({
         if (!isValidEmail(email)) {
           errors.push("Please provide a valid Gmail / email address.");
         }
-        const normalizedPhone = normalizePhone(phone);
-        if (!normalizedPhone) {
-          errors.push("Please provide a valid mobile number including country code (e.g. +919876543210).");
+        let normalizedPhone = "";
+        let cleanedPhone = "";
+        if (typeof phone === "string" && phone.trim().length > 0) {
+          normalizedPhone = normalizePhone(phone) || "";
+          if (!normalizedPhone) {
+            errors.push("Please provide a valid mobile number including country code (e.g. +919876543210).");
+          } else {
+            cleanedPhone = phone.trim();
+          }
         }
         const passwordErrors = validatePasswordStrength(password);
         errors.push(...passwordErrors);
@@ -102,29 +105,16 @@ export function createAuthController({
           );
         }
 
-        const existingVerifiedPhone = await User.findOne({
-          normalizedPhone,
-          phoneVerified: true,
-        });
-        if (existingVerifiedPhone) {
-          throw new AuthError(
-            "This mobile number is already verified on another account.",
-            409,
-            "DUPLICATE_VERIFIED_PHONE"
-          );
-        }
-
         const passwordHash = await bcrypt.hash(password, env.bcryptSaltRounds);
         const user = await User.create({
           name: name.trim(),
           email: email.trim(),
           normalizedEmail,
-          phone: phone.trim(),
+          phone: cleanedPhone,
           normalizedPhone,
           passwordHash,
           role: requestedRole,
           emailVerified: false,
-          phoneVerified: false,
           accountStatus: ACCOUNT_STATUS.PENDING_VERIFICATION,
           termsAcceptedAt: new Date(),
         });
@@ -245,145 +235,16 @@ export function createAuthController({
         });
 
         user.emailVerified = true;
-        if (user.phoneVerified) {
-          user.accountStatus = ACCOUNT_STATUS.ACTIVE;
-        }
-        await user.save();
-
-        return res.json({
-          message: user.phoneVerified
-            ? "Email verified and account activated."
-            : "Email verified successfully! Next, verify your mobile number to activate your account.",
-          verified: true,
-          emailVerified: true,
-          phoneVerified: user.phoneVerified,
-          accountStatus: user.accountStatus,
-          nextStep: user.phoneVerified ? "LOGIN" : "VERIFY_PHONE",
-          email: user.email,
-          phoneMasked: maskPhone(user.normalizedPhone),
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async sendPhoneOtp(req, res, next) {
-      try {
-        const { email } = req.body || {};
-        if (!isValidEmail(email)) {
-          throw new AuthError("Please provide your registered email address.", 400, "INVALID_EMAIL");
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-        if (!user) {
-          throw new AuthError("Account not found for this email.", 404, "USER_NOT_FOUND");
-        }
-        if (!user.emailVerified) {
-          throw new AuthError(
-            "Please verify your email address before verifying your mobile number.",
-            403,
-            "EMAIL_NOT_VERIFIED"
-          );
-        }
-        if (user.phoneVerified) {
-          throw new AuthError("Mobile number is already verified.", 400, "PHONE_ALREADY_VERIFIED");
-        }
-
-        const duplicatePhone = await User.findOne({
-          normalizedPhone: user.normalizedPhone,
-          phoneVerified: true,
-          _id: { $ne: user._id },
-        });
-        if (duplicatePhone) {
-          throw new AuthError(
-            "This mobile number is already verified on another account.",
-            409,
-            "DUPLICATE_VERIFIED_PHONE"
-          );
-        }
-
-        const { otp, expiresInSeconds, resendCooldownSeconds } = await createOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.PHONE_VERIFICATION,
-          target: user.normalizedPhone,
-          enforceCooldown: true,
-        });
-
-        const delivery = await sendSmsFn({
-          to: user.normalizedPhone,
-          otp,
-        });
-
-        return res.json({
-          message: "Mobile verification OTP generated.",
-          phoneMasked: maskPhone(user.normalizedPhone),
-          expiresInSeconds,
-          resendCooldownSeconds,
-          delivery,
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async verifyPhoneOtp(req, res, next) {
-      try {
-        const { email, otp } = req.body || {};
-        if (!isValidEmail(email) || !isValidOtp(otp)) {
-          throw new AuthError(
-            "Valid email address and 6-digit OTP are required.",
-            400,
-            "VALIDATION_ERROR"
-          );
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-        if (!user) {
-          throw new AuthError("Account not found for this email.", 404, "USER_NOT_FOUND");
-        }
-        if (!user.emailVerified) {
-          throw new AuthError(
-            "Please verify your email address first.",
-            403,
-            "EMAIL_NOT_VERIFIED"
-          );
-        }
-        if (user.phoneVerified) {
-          throw new AuthError("Mobile number is already verified.", 400, "PHONE_ALREADY_VERIFIED");
-        }
-
-        const duplicatePhone = await User.findOne({
-          normalizedPhone: user.normalizedPhone,
-          phoneVerified: true,
-          _id: { $ne: user._id },
-        });
-        if (duplicatePhone) {
-          throw new AuthError(
-            "This mobile number is already verified on another account.",
-            409,
-            "DUPLICATE_VERIFIED_PHONE"
-          );
-        }
-
-        await verifyOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.PHONE_VERIFICATION,
-          otp,
-        });
-
-        user.phoneVerified = true;
         user.accountStatus = ACCOUNT_STATUS.ACTIVE;
         await user.save();
 
         return res.json({
-          message: "Mobile number verified successfully! Your account is now active.",
+          message: "Email verified successfully. Your account is now active.",
           verified: true,
           emailVerified: true,
-          phoneVerified: true,
           accountStatus: user.accountStatus,
           nextStep: "LOGIN",
+          email: user.email,
         });
       } catch (err) {
         return next(err);
@@ -431,15 +292,6 @@ export function createAuthController({
             403,
             "EMAIL_NOT_VERIFIED",
             { email: user.email }
-          );
-        }
-
-        if (!user.phoneVerified) {
-          throw new AuthError(
-            "Please verify your mobile number before signing in.",
-            403,
-            "PHONE_NOT_VERIFIED",
-            { email: user.email, phoneMasked: maskPhone(user.normalizedPhone) }
           );
         }
 

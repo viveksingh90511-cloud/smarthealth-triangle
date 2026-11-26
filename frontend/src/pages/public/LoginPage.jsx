@@ -50,12 +50,6 @@ export default function LoginPage() {
           path: "/verify-email",
           state: { email: err.email || data.email.trim() },
         });
-      } else if (err.code === "PHONE_NOT_VERIFIED") {
-        setUnverifiedAction({
-          label: "Complete Mobile OTP Verification",
-          path: "/verify-phone",
-          state: { email: err.email || data.email.trim(), phoneMasked: err.phoneMasked },
-        });
       }
     } finally {
       setIsSubmitting(false);
