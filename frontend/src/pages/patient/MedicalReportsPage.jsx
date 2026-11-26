@@ -153,9 +153,13 @@ export default function MedicalReportsPage() {
   const [loadingStoredPreview, setLoadingStoredPreview] = useState(false);
   const [previewUrls, setPreviewUrls] = useState({});
   const objectUrlsRef = useRef([]);
+  const resetProgressTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
+      if (resetProgressTimerRef.current) {
+        clearTimeout(resetProgressTimerRef.current);
+      }
       objectUrlsRef.current.forEach((u) => {
         try {
           URL.revokeObjectURL(u);
@@ -318,7 +322,8 @@ const handleSelectReport = (rep) => {
         } finally {
           clearInterval(stageTimer);
           setUploading(false);
-          setTimeout(() => {
+          if (resetProgressTimerRef.current) clearTimeout(resetProgressTimerRef.current);
+          resetProgressTimerRef.current = setTimeout(() => {
             setUploadProgress(0);
             setOcrStageIndex(-1);
           }, 600);

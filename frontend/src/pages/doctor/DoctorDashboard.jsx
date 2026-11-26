@@ -90,7 +90,7 @@ export default function DoctorDashboard() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-bold text-cyan-200">
                   <Sparkles className="h-3 w-3 text-[#06B6D4]" />
-                  Pre-Consultation Triage Queue · Live 3D Cardiac Telemetry
+                  Pre-Consultation Triage Queue · 3D Hospital ICU Telemetry
                 </span>
                 <p className="mt-2 text-sm font-semibold text-slate-200">
                   AI-labelled symptom summaries and patient-verified lab extracts ready for clinical

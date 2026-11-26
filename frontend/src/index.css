@@ -21,6 +21,11 @@
 }
 
 @layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -250,6 +255,68 @@
   will-change: transform, opacity;
 }
 
+@keyframes shtMotion4dOrbit {
+  0% {
+    transform: perspective(1200px) scale(1.06) translate3d(-1.4%, -1%, 0) rotateY(-1.2deg) rotateX(0.6deg);
+  }
+  50% {
+    transform: perspective(1200px) scale(1.13) translate3d(1.5%, 1%, 14px) rotateY(1.2deg) rotateX(-0.6deg);
+  }
+  100% {
+    transform: perspective(1200px) scale(1.06) translate3d(-1.4%, -1%, 0) rotateY(-1.2deg) rotateX(0.6deg);
+  }
+}
+
+@keyframes shtMotion4dPulse {
+  0%, 100% {
+    transform: perspective(1200px) scale(1.05) translate3d(0, 0, 0);
+  }
+  40% {
+    transform: perspective(1200px) scale(1.11) translate3d(-0.8%, -0.8%, 12px);
+  }
+  70% {
+    transform: perspective(1200px) scale(1.08) translate3d(0.8%, 0.6%, 6px);
+  }
+}
+
+@keyframes shtMotion4dGlide {
+  0%, 100% {
+    transform: perspective(1200px) scale(1.07) translate3d(-1.8%, 0.4%, 0) rotateY(-1deg);
+  }
+  50% {
+    transform: perspective(1200px) scale(1.12) translate3d(1.8%, -0.5%, 10px) rotateY(1deg);
+  }
+}
+
+@keyframes shtMotion4dFloat {
+  0%, 100% {
+    transform: perspective(1200px) scale(1.05) translate3d(0.6%, -1%, 0) rotateX(0.8deg);
+  }
+  50% {
+    transform: perspective(1200px) scale(1.12) translate3d(-0.8%, 1.1%, 12px) rotateX(-0.8deg);
+  }
+}
+
+.animate-motion-4d-orbit {
+  animation: shtMotion4dOrbit 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-motion-4d-pulse {
+  animation: shtMotion4dPulse 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-motion-4d-glide {
+  animation: shtMotion4dGlide 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-motion-4d-float {
+  animation: shtMotion4dFloat 24s ease-in-out infinite;
+  will-change: transform;
+}
+
 .skeleton-shimmer {
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
   background-size: 200% 100%;
@@ -295,6 +362,24 @@
   box-shadow:
     0 18px 42px -14px rgba(2, 6, 23, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sht-border-glow {
+  position: relative;
+}
+
+.sht-border-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, rgba(79, 70, 229, 0.45), rgba(6, 182, 212, 0.65), rgba(45, 212, 191, 0.4));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.65;
 }
 
 .sht-mesh-dark {
@@ -471,6 +556,10 @@
   .animate-pulse-glow,
   .animate-cinema-pan,
   .animate-cinema-scan,
+  .animate-motion-4d-orbit,
+  .animate-motion-4d-pulse,
+  .animate-motion-4d-glide,
+  .animate-motion-4d-float,
   .skeleton-shimmer {
     animation: none !important;
   }

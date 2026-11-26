@@ -20,8 +20,8 @@ function shouldSkipAnimation() {
 }
 
 /**
- * Lightweight IntersectionObserver scroll-reveal wrapper.
- * Immediately visible in Vitest/JSDOM and when prefers-reduced-motion is active.
+ * Lightweight IntersectionObserver scroll-reveal wrapper with immediate viewport check and
+ * safety timer so content never remains stuck hidden after React Router navigations.
  */
 export default function ScrollReveal({
   children,
@@ -37,6 +37,12 @@ export default function ScrollReveal({
     const node = ref.current;
     if (!node) return undefined;
 
+    const rect = node.getBoundingClientRect();
+    if (rect.top < (window.innerHeight || 900) + 80) {
+      setVisible(true);
+      return undefined;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -46,11 +52,19 @@ export default function ScrollReveal({
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.01, rootMargin: "80px 0px 80px 0px" }
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    const fallbackTimer = window.setTimeout(() => {
+      setVisible(true);
+      observer.disconnect();
+    }, 550);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallbackTimer);
+    };
   }, [visible]);
 
   const hiddenClass = VARIANT_HIDDEN[variant] || VARIANT_HIDDEN["fade-up"];

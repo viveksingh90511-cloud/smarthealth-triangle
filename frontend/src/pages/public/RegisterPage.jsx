@@ -71,6 +71,7 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
+      size="md"
       stepBadge="Create Account"
       title="Create your Smart Health account"
       subtitle="Register with your Gmail address and password to access AI symptom assessment."

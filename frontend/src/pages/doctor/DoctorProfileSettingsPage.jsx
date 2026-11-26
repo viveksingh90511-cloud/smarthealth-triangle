@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useLocation } from "react-router-dom";
 import { getMyDoctorProfile, getSpecializations, updateMyDoctorProfile } from "../../api/doctorsApi.js";
+import ProfileHeroBanner from "../../components/profile/ProfileHeroBanner.jsx";
 import { StatusBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
@@ -11,8 +13,9 @@ import { useToast } from "../../context/ToastContext.jsx";
 import { MOCK_SPECIALIZATIONS } from "../../mocks/mockDoctors.js";
 
 export default function DoctorProfileSettingsPage() {
-  const { user, isPreviewMode } = useAuth();
+  const { user, isPreviewMode, updateUser } = useAuth();
   const { addToast } = useToast();
+  const location = useLocation();
   const [specs, setSpecs] = useState(() => (isPreviewMode ? MOCK_SPECIALIZATIONS : []));
   const [verificationStatus, setVerificationStatus] = useState(user?.verificationStatus || "PENDING");
   const [loading, setLoading] = useState(!isPreviewMode);
@@ -66,8 +69,17 @@ export default function DoctorProfileSettingsPage() {
     }
   }, [isPreviewMode, loadProfile]);
 
+  useEffect(() => {
+    if (!loading && location.state?.focusEdit) {
+      const target = document.getElementById("edit-profile");
+      target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      target?.querySelector?.("input")?.focus?.();
+    }
+  }, [loading, location.state]);
+
     const onSubmit = async (formValues) => {
       if (isPreviewMode) {
+        updateUser({ name: formValues.name });
         addToast({
           type: "success",
           title: "Doctor Profile Saved (Preview)",
@@ -78,10 +90,15 @@ export default function DoctorProfileSettingsPage() {
 
     setSaving(true);
     try {
-      await updateMyDoctorProfile({
+      const res = await updateMyDoctorProfile({
         ...formValues,
         consultationFee: Number(formValues.consultationFee) || 0,
       });
+      if (res?.user) {
+        updateUser(res.user);
+      } else if (formValues.name) {
+        updateUser({ name: formValues.name });
+      }
       addToast({
         type: "success",
         title: "Doctor Profile Updated",
@@ -115,7 +132,12 @@ export default function DoctorProfileSettingsPage() {
           action={<StatusBadge status={verificationStatus} />}
         />
 
-                    <Card>
+        <ProfileHeroBanner
+          subtitle="Clinical Credentials & Patient Directory Identity"
+          extraBadges={<StatusBadge status={verificationStatus} />}
+        />
+
+                    <Card id="edit-profile">
                       <CardHeader title="Professional Details" />
                       <CardContent>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

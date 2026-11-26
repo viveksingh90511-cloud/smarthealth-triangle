@@ -9,9 +9,11 @@ import { ToastProvider } from "./context/ToastContext.jsx";
 
 // Public & Auth pages
 import AboutPage from "./pages/public/AboutPage.jsx";
+import FeaturesPage from "./pages/public/FeaturesPage.jsx";
 import LandingPage from "./pages/public/LandingPage.jsx";
 import LoginPage from "./pages/public/LoginPage.jsx";
 import RegisterPage from "./pages/public/RegisterPage.jsx";
+import WorkflowPage from "./pages/public/WorkflowPage.jsx";
 
 // Patient pages
 import AppointmentBookingPage from "./pages/patient/AppointmentBookingPage.jsx";
@@ -36,6 +38,7 @@ import PatientSummaryPage from "./pages/doctor/PatientSummaryPage.jsx";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
+import AdminProfilePage from "./pages/admin/AdminProfilePage.jsx";
 import AppointmentManagementPage from "./pages/admin/AppointmentManagementPage.jsx";
 import DoctorVerificationPage from "./pages/admin/DoctorVerificationPage.jsx";
 import SpecializationManagementPage from "./pages/admin/SpecializationManagementPage.jsx";
@@ -49,6 +52,8 @@ export default function App() {
           {/* Public & Authentication Routes */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/workflow" element={<WorkflowPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -97,6 +102,7 @@ export default function App() {
               <Route path="doctors" element={<DoctorVerificationPage />} />
               <Route path="appointments" element={<AppointmentManagementPage />} />
               <Route path="specializations" element={<SpecializationManagementPage />} />
+              <Route path="profile" element={<AdminProfilePage />} />
             </Route>
           </Route>
 

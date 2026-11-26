@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useLocation } from "react-router-dom";
 import { UserCheck } from "lucide-react";
 import { getMyUserProfile, updateMyUserProfile } from "../../api/usersApi.js";
+import ProfileHeroBanner from "../../components/profile/ProfileHeroBanner.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
 import { CardSkeleton } from "../../components/ui/Skeleton.jsx";
@@ -10,8 +12,9 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 export default function PatientProfilePage() {
-  const { user, isPreviewMode } = useAuth();
+  const { user, isPreviewMode, updateUser } = useAuth();
   const { addToast } = useToast();
+  const location = useLocation();
   const [loading, setLoading] = useState(!isPreviewMode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,8 +73,17 @@ export default function PatientProfilePage() {
     }
   }, [isPreviewMode, loadProfile]);
 
+  useEffect(() => {
+    if (!loading && location.state?.focusEdit) {
+      const target = document.getElementById("edit-profile");
+      target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      target?.querySelector?.("input")?.focus?.();
+    }
+  }, [loading, location.state]);
+
     const onSubmit = async (formValues) => {
       if (isPreviewMode) {
+        updateUser({ name: formValues.name });
         addToast({
           type: "success",
           title: "Profile Validated (Phase 1 Preview)",
@@ -82,7 +94,7 @@ export default function PatientProfilePage() {
 
     setSaving(true);
     try {
-      await updateMyUserProfile({
+      const res = await updateMyUserProfile({
         name: formValues.name,
         age: formValues.age === "" ? undefined : Number(formValues.age),
         gender: formValues.gender,
@@ -95,6 +107,11 @@ export default function PatientProfilePage() {
           phone: formValues.emergencyPhone,
         },
       });
+      if (res?.user) {
+        updateUser(res.user);
+      } else if (formValues.name) {
+        updateUser({ name: formValues.name });
+      }
       addToast({
         type: "success",
         title: "Profile Updated",
@@ -127,7 +144,9 @@ export default function PatientProfilePage() {
           subtitle="Keep baseline demographics, allergies, and medical history accurate for triage."
         />
 
-              <Card>
+        <ProfileHeroBanner subtitle="Pre-Consultation Patient Identity & Clinical Baseline" />
+
+              <Card id="edit-profile">
                 <CardHeader
                   title="Personal & Clinical Baseline"
                   subtitle="Only minimum necessary patient data is stored"

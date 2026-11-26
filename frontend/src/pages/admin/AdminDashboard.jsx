@@ -104,7 +104,7 @@ export default function AdminDashboard() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-violet-500/15 px-3 py-0.5 text-[11px] font-bold text-cyan-200">
                   <Sparkles className="h-3 w-3 text-[#06B6D4]" />
-                  Live Telemetry &amp; RBAC Governance · 3D Global AI Ops
+                  Live Telemetry &amp; RBAC Governance · 3D Hospital Operations
                 </span>
                 <p className="mt-2 text-sm font-semibold text-slate-200">
                   Monitor platform triage volume, emergency escalation spikes, and specialist

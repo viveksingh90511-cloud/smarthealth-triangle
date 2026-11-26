@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Activity,
   BadgeCheck,
@@ -26,7 +27,10 @@ import {
 } from "lucide-react";
 import { checkBackendHealth } from "../../api/client.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import CursorGlow4D from "../motion/CursorGlow4D.jsx";
 import DashboardBackdrop from "../motion/DashboardBackdrop.jsx";
+import NavbarProfileMenu from "../profile/NavbarProfileMenu.jsx";
+import UserAvatar from "../profile/UserAvatar.jsx";
 import { Badge } from "../ui/Badge.jsx";
 import Button from "../ui/Button.jsx";
 import { DemoDataBanner } from "../ui/StateFeedback.jsx";
@@ -57,21 +61,14 @@ const NAV_BY_ROLE = {
     { to: "/admin/doctors", label: "Doctor Verification", icon: ShieldCheck },
     { to: "/admin/appointments", label: "Appointments", icon: Calendar },
     { to: "/admin/specializations", label: "Specializations", icon: Stethoscope },
+    { to: "/admin/profile", label: "Admin Profile", icon: UserCircle },
   ],
 };
 
-function getInitials(name) {
-  return String(name || "U")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0].toUpperCase())
-    .join("");
-}
-
 export default function DashboardLayout() {
-  const { user, role, isPreviewMode, loginAsPreviewRole, logout } = useAuth();
+  const { user, role, avatarUrl, isPreviewMode, loginAsPreviewRole, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(null);
@@ -83,6 +80,7 @@ export default function DashboardLayout() {
     }
   });
   const notifRef = useRef(null);
+  const isTest = import.meta.env.MODE === "test";
 
   useEffect(() => {
     let active = true;
@@ -152,8 +150,8 @@ export default function DashboardLayout() {
       : []),
   ];
 
-  const sidebarContent = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#040916]/85 text-slate-200 backdrop-blur-2xl">
+  const renderSidebarContent = (instanceKey) => (
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#040916]/86 text-slate-200 backdrop-blur-2xl">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#4F46E5]/20 blur-3xl"
@@ -163,7 +161,7 @@ export default function DashboardLayout() {
         className="pointer-events-none absolute bottom-12 -left-16 h-44 w-44 rounded-full bg-[#06B6D4]/15 blur-3xl"
       />
 
-      <div className="relative flex h-16 items-center justify-between border-b border-white/10 px-5">
+      <div className="relative flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-[0_6px_16px_-4px_rgba(6,182,212,0.55)]">
             <HeartPulse className="h-4 w-4" />
@@ -192,20 +190,31 @@ export default function DashboardLayout() {
             to={to}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
+              `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-200 ${
                 isActive
-                  ? "bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.55)]"
+                  ? "text-white"
                   : "text-slate-300 hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
               }`
             }
           >
-            <Icon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-            <span className="truncate">{label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId={isTest ? undefined : `sidebar-active-pill-${instanceKey}`}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] shadow-[0_6px_18px_-4px_rgba(37,99,235,0.55)]"
+                  />
+                )}
+                <Icon className="relative z-10 h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                <span className="relative z-10 truncate">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
-      <div className="relative border-t border-white/10 bg-black/25 p-4 backdrop-blur-sm">
+      <div className="relative shrink-0 border-t border-white/10 bg-black/25 p-4 backdrop-blur-sm">
         {isPreviewMode ? (
           <div className="mb-3">
             <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
@@ -230,9 +239,7 @@ export default function DashboardLayout() {
           </div>
         ) : (
           <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/8 px-3 py-2.5 text-xs">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-[#06B6D4] text-xs font-bold text-white shadow-xs">
-              {getInitials(user?.name)}
-            </div>
+            <UserAvatar src={avatarUrl} name={user?.name} size="sm" ring />
             <div className="min-w-0">
               <p className="truncate font-semibold text-white">{user?.name}</p>
               <p className="truncate text-[11px] text-slate-300">{user?.email}</p>
@@ -253,18 +260,21 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="relative flex min-h-screen bg-[#040916] text-[#172B4D]">
-      {/* Full-Viewport Role-Specific Animated 3D Cinema Backdrop */}
-      <DashboardBackdrop role={role} enabled={cinemaBg} fixed />
+    <div className="relative flex h-screen w-full overflow-hidden bg-[#040916] text-[#172B4D]">
+      {/* Viewport-Locked Role & Route Specific 4D Smart Hospital Backdrop (zero scroll movement) */}
+      <DashboardBackdrop role={role} pathname={location.pathname} enabled={cinemaBg} fixed />
+      <CursorGlow4D />
 
-      <aside className="relative z-20 hidden w-68 shrink-0 border-r border-white/10 shadow-2xl lg:block">
-        {sidebarContent}
+      {/* Locked Desktop Sidebar */}
+      <aside className="relative z-20 hidden h-screen w-68 shrink-0 overflow-hidden border-r border-white/10 shadow-2xl lg:block">
+        {renderSidebarContent("desktop")}
       </aside>
 
+      {/* Mobile Drawer Overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="animate-fade-in w-68 max-w-[82vw] shrink-0 border-r border-white/10 shadow-2xl">
-            {sidebarContent}
+          <div className="animate-fade-in h-full w-68 max-w-[82vw] shrink-0 border-r border-white/10 shadow-2xl">
+            {renderSidebarContent("mobile")}
           </div>
           <div
             className="flex-1 bg-[#060D1E]/65 backdrop-blur-sm"
@@ -274,8 +284,9 @@ export default function DashboardLayout() {
         </div>
       )}
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-white/10 bg-[#060E21]/78 px-4 text-white backdrop-blur-2xl shadow-[0_8px_28px_-10px_rgba(2,6,23,0.65)] sm:px-6">
+      {/* Right Shell: Fixed Top Header + Isolated Scrollable Inner Canvas */}
+      <div className="relative z-10 flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between overflow-visible border-b border-white/10 bg-[#060E21]/82 px-4 text-white backdrop-blur-2xl shadow-[0_8px_28px_-10px_rgba(2,6,23,0.65)] sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -285,14 +296,9 @@ export default function DashboardLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2.5">
-              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-xs font-bold text-white shadow-xs ring-1 ring-cyan-300/30 sm:flex">
-                {getInitials(user?.name)}
-              </div>
-              <span className="text-sm font-bold text-white">
-                Welcome, {user?.name || "User"}
-              </span>
-            </div>
+            <span className="text-sm font-bold text-white">
+              Welcome, {user?.name || "User"}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
@@ -310,7 +316,7 @@ export default function DashboardLayout() {
             <button
               type="button"
               onClick={toggleCinemaBg}
-              title={cinemaBg ? "Pause 3D cinema backdrop" : "Enable 3D cinema backdrop"}
+              title={cinemaBg ? "Pause 3D hospital backdrop" : "Enable 3D hospital backdrop"}
               className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition md:inline-flex ${
                 cinemaBg
                   ? "border-cyan-400/35 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25"
@@ -333,7 +339,7 @@ export default function DashboardLayout() {
               </button>
 
               {notifOpen && (
-                <div className="animate-slide-down absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-[#172B4D] shadow-[0_20px_50px_-12px_rgba(6,13,30,0.45)] backdrop-blur-xl sm:w-80">
+                <div className="animate-slide-down absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-[#172B4D] shadow-[0_20px_50px_-12px_rgba(6,13,30,0.45)] backdrop-blur-xl sm:w-80">
                   <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     Clinical &amp; Safety Reminders
                   </p>
@@ -380,12 +386,15 @@ export default function DashboardLayout() {
             <Badge tone="teal" className="hidden md:inline-flex">
               {role}
             </Badge>
+            <NavbarProfileMenu />
           </div>
         </header>
 
-        <main className="animate-fade-in-up mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-          {isPreviewMode && <DemoDataBanner />}
-          <Outlet />
+        <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 lg:p-8">
+          <div className="animate-fade-in-up mx-auto w-full max-w-7xl">
+            {isPreviewMode && <DemoDataBanner />}
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

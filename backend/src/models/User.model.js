@@ -80,6 +80,23 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    profilePhotoFile: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    profilePhotoMimeType: {
+      type: String,
+      default: "",
+    },
+    profilePhotoUrl: {
+      type: String,
+      default: "",
+    },
+    profilePhotoUpdatedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -92,6 +109,7 @@ const userSchema = new mongoose.Schema(
         delete ret.failedLoginAttempts;
         delete ret.lockUntil;
         delete ret.tokenVersion;
+        delete ret.profilePhotoFile;
         return ret;
       },
     },

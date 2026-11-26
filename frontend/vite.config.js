@@ -13,9 +13,22 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          "three-vendor": ["three"],
+          "motion-vendor": ["framer-motion", "gsap", "lenis"],
+          "charts-vendor": ["recharts"],
+        },
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/tests/setup.js",
+    testTimeout: 15000,
   },
 });

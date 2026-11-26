@@ -130,7 +130,7 @@ export default function PatientDashboard() {
                 <div className="space-y-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm">
                     <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" />
-                    AI Symptom Assessment Ready · Live 3D Bio-Health
+                    AI Symptom Assessment Ready · 3D Smart Hospital Care
                   </span>
                   <h2 className="text-xl font-extrabold text-white sm:text-2xl">
                     Hello, {user?.name || "Patient"}
