@@ -8,6 +8,7 @@ import {
   CalendarClock,
   ClipboardList,
   FileText,
+  Film,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { checkBackendHealth } from "../../api/client.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import DashboardBackdrop from "../motion/DashboardBackdrop.jsx";
 import { Badge } from "../ui/Badge.jsx";
 import Button from "../ui/Button.jsx";
 import { DemoDataBanner } from "../ui/StateFeedback.jsx";
@@ -73,6 +75,13 @@ export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(null);
+  const [cinemaBg, setCinemaBg] = useState(() => {
+    try {
+      return localStorage.getItem("sht_cinema_bg") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const notifRef = useRef(null);
 
   useEffect(() => {
@@ -97,6 +106,18 @@ export default function DashboardLayout() {
   }, [notifOpen]);
 
   const navItems = NAV_BY_ROLE[role] || [];
+
+  const toggleCinemaBg = () => {
+    setCinemaBg((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("sht_cinema_bg", String(next));
+      } catch {
+        // Ignore storage write failure
+      }
+      return next;
+    });
+  };
 
   const handleSwitchRole = (nextRole) => {
     loginAsPreviewRole(nextRole);
@@ -132,7 +153,7 @@ export default function DashboardLayout() {
   ];
 
   const sidebarContent = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#060D1E] via-[#0B1730] to-[#081226] text-slate-200">
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#040916]/85 text-slate-200 backdrop-blur-2xl">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#4F46E5]/20 blur-3xl"
@@ -174,7 +195,7 @@ export default function DashboardLayout() {
               `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
                 isActive
                   ? "bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#06B6D4] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.55)]"
-                  : "text-slate-300 hover:translate-x-0.5 hover:bg-white/8 hover:text-white"
+                  : "text-slate-300 hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
               }`
             }
           >
@@ -184,7 +205,7 @@ export default function DashboardLayout() {
         ))}
       </nav>
 
-      <div className="relative border-t border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+      <div className="relative border-t border-white/10 bg-black/25 p-4 backdrop-blur-sm">
         {isPreviewMode ? (
           <div className="mb-3">
             <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
@@ -232,14 +253,17 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="sht-mesh-light flex min-h-screen text-[#172B4D]">
-      <aside className="hidden w-68 shrink-0 border-r border-slate-200/40 shadow-2xl lg:block">
+    <div className="relative flex min-h-screen bg-[#040916] text-[#172B4D]">
+      {/* Full-Viewport Role-Specific Animated 3D Cinema Backdrop */}
+      <DashboardBackdrop role={role} enabled={cinemaBg} fixed />
+
+      <aside className="relative z-20 hidden w-68 shrink-0 border-r border-white/10 shadow-2xl lg:block">
         {sidebarContent}
       </aside>
 
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="animate-fade-in w-68 max-w-[82vw] shrink-0 shadow-2xl">
+          <div className="animate-fade-in w-68 max-w-[82vw] shrink-0 border-r border-white/10 shadow-2xl">
             {sidebarContent}
           </div>
           <div
@@ -250,22 +274,22 @@ export default function DashboardLayout() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/82 px-4 backdrop-blur-xl shadow-[0_4px_20px_-10px_rgba(6,13,30,0.08)] sm:px-6">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-white/10 bg-[#060E21]/78 px-4 text-white backdrop-blur-2xl shadow-[0_8px_28px_-10px_rgba(2,6,23,0.65)] sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F4F7FC] hover:text-[#102A43] lg:hidden"
+              className="rounded-xl p-2 text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2.5">
-              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#4F46E5]/15 to-[#06B6D4]/20 text-xs font-bold text-[#4F46E5] ring-1 ring-indigo-200/70 sm:flex">
+              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-xs font-bold text-white shadow-xs ring-1 ring-cyan-300/30 sm:flex">
                 {getInitials(user?.name)}
               </div>
-              <span className="text-sm font-bold text-[#102A43]">
+              <span className="text-sm font-bold text-white">
                 Welcome, {user?.name || "User"}
               </span>
             </div>
@@ -283,19 +307,33 @@ export default function DashboardLayout() {
               </Button>
             )}
 
+            <button
+              type="button"
+              onClick={toggleCinemaBg}
+              title={cinemaBg ? "Pause 3D cinema backdrop" : "Enable 3D cinema backdrop"}
+              className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition md:inline-flex ${
+                cinemaBg
+                  ? "border-cyan-400/35 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25"
+                  : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/12"
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" />
+              <span>3D BG</span>
+            </button>
+
             <div className="relative" ref={notifRef}>
               <button
                 type="button"
                 aria-label="Notifications"
                 onClick={() => setNotifOpen((p) => !p)}
-                className="relative rounded-xl border border-slate-200/90 bg-white/90 p-2 text-[#64748B] transition hover:border-indigo-200 hover:bg-[#F4F7FC] hover:text-[#102A43]"
+                className="relative rounded-xl border border-white/15 bg-white/10 p-2 text-slate-200 transition hover:border-cyan-400/40 hover:bg-white/15 hover:text-white"
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#06B6D4] ring-2 ring-white" />
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#06B6D4] ring-2 ring-[#060E21]" />
               </button>
 
               {notifOpen && (
-                <div className="animate-slide-down absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-[0_20px_50px_-12px_rgba(6,13,30,0.22)] backdrop-blur-xl sm:w-80">
+                <div className="animate-slide-down absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-[#172B4D] shadow-[0_20px_50px_-12px_rgba(6,13,30,0.45)] backdrop-blur-xl sm:w-80">
                   <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     Clinical &amp; Safety Reminders
                   </p>

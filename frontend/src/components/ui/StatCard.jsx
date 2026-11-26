@@ -42,7 +42,7 @@ export default function StatCard({ label, value, helper, icon: Icon, accent = "t
     <TiltCard3D
       intensity={5}
       glow={style.glow}
-      className="rounded-2xl border border-slate-200/80 bg-white/92 p-5 backdrop-blur-md shadow-[0_2px_8px_-2px_rgba(16,42,67,0.06),0_12px_28px_-12px_rgba(16,42,67,0.08)] hover:border-[#4F46E5]/30 hover:shadow-[0_18px_36px_-12px_rgba(16,42,67,0.14)]"
+      className="sht-cinema-card rounded-2xl p-5 hover:border-cyan-300/70 hover:shadow-[0_24px_48px_-14px_rgba(2,6,23,0.55)]"
     >
       <span
         aria-hidden="true"

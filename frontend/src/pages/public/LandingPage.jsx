@@ -16,12 +16,11 @@ import {
   UserCheck,
 } from "lucide-react";
 import { HeroClinicalIllustration } from "../../components/illustrations/HealthcareIllustrations.jsx";
-import AmbientBackground from "../../components/motion/AmbientBackground.jsx";
 import AnimatedNumber from "../../components/motion/AnimatedNumber.jsx";
+import DashboardBackdrop from "../../components/motion/DashboardBackdrop.jsx";
 import ScrollReveal from "../../components/motion/ScrollReveal.jsx";
 import TiltCard3D from "../../components/motion/TiltCard3D.jsx";
 import Button from "../../components/ui/Button.jsx";
-import { Card } from "../../components/ui/Card.jsx";
 import { DisclaimerBanner } from "../../components/ui/StateFeedback.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -110,19 +109,19 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="sht-mesh-light">
-      {/* Futuristic Obsidian 3D / 4D Hero Section */}
-      <section className="sht-mesh-dark relative overflow-hidden border-b border-white/10 text-white">
-        <AmbientBackground variant="dark" />
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-22">
+    <div className="relative bg-[#040916] text-white">
+      {/* Cinematic Resolutes-Style Obsidian 3D Hero Section */}
+      <section className="relative overflow-hidden border-b border-white/10 text-white">
+        <DashboardBackdrop role="HERO" enabled fixed={false} />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="animate-fade-in-up space-y-6 lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-cyan-200 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-cyan-200 backdrop-blur-md">
                 <Activity className="h-3.5 w-3.5 text-[#06B6D4]" />
                 <span>Safety-First Conversational AI · MERN + FastAPI ML</span>
               </div>
 
-              <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[56px]">
+              <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[58px]">
                 Your Health,{" "}
                 <span className="sht-text-gradient animate-gradient-flow">
                   Smarter Decisions.
@@ -197,7 +196,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Clinical Disclaimer + 3D Platform Metrics */}
+      {/* Clinical Disclaimer + 3D Obsidian Platform Metrics */}
       <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
         <ScrollReveal>
           <DisclaimerBanner />
@@ -207,16 +206,16 @@ export default function LandingPage() {
           {PLATFORM_METRICS.map((item, idx) => (
             <ScrollReveal key={item.label} delay={idx * 70}>
               <TiltCard3D
-                intensity={6}
+                intensity={7}
                 glow={item.glow}
-                className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 text-center backdrop-blur-md shadow-[0_8px_28px_-12px_rgba(16,42,67,0.1)] hover:border-[#4F46E5]/35 sm:text-left"
+                className="sht-glass-dark rounded-2xl p-5 text-center hover:border-cyan-400/45 sm:text-left"
               >
                 <div className="relative z-20">
                   <p className="font-[var(--font-display)] text-3xl font-extrabold tabular-nums sht-text-gradient">
                     <AnimatedNumber value={item.value} />
                   </p>
-                  <p className="mt-1 text-sm font-bold text-[#102A43]">{item.label}</p>
-                  <p className="mt-0.5 text-xs text-[#64748B]">{item.sub}</p>
+                  <p className="mt-1 text-sm font-bold text-white">{item.label}</p>
+                  <p className="mt-0.5 text-xs text-slate-300">{item.sub}</p>
                 </div>
               </TiltCard3D>
             </ScrollReveal>
@@ -228,14 +227,14 @@ export default function LandingPage() {
       <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <ScrollReveal>
           <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#0D9488]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-300">
               <Sparkles className="h-3.5 w-3.5" />
               Core Capabilities
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold text-[#102A43]">
+            <h2 className="mt-3 text-3xl font-extrabold text-white">
               Clinical-Grade Pre-Triage Architecture
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#64748B]">
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Engineered with defense-in-depth safety checks, calibrated probability outputs, and
               explicit uncertainty flags—never black-box diagnoses.
             </p>
@@ -246,18 +245,16 @@ export default function LandingPage() {
           {FEATURES.map(({ icon: Icon, tone, glow, title, desc }, idx) => (
             <ScrollReveal key={title} delay={(idx % 3) * 80}>
               <TiltCard3D
-                intensity={6}
+                intensity={7}
                 glow={glow}
-                className="h-full rounded-2xl border border-slate-200/80 bg-white/92 p-6 backdrop-blur-md shadow-[0_6px_24px_-10px_rgba(16,42,67,0.08)] hover:border-[#4F46E5]/35 hover:shadow-[0_20px_40px_-14px_rgba(79,70,229,0.16)]"
+                className="sht-glass-dark h-full rounded-2xl p-6 hover:border-cyan-400/40"
               >
                 <div className="relative z-20">
-                  <div
-                    className={`mb-4 inline-flex rounded-xl p-3 shadow-md ${tone}`}
-                  >
+                  <div className={`mb-4 inline-flex rounded-xl p-3 shadow-md ${tone}`}>
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="text-base font-bold text-[#102A43]">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#64748B]">{desc}</p>
+                  <h3 className="text-base font-bold text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{desc}</p>
                 </div>
               </TiltCard3D>
             </ScrollReveal>
@@ -266,17 +263,20 @@ export default function LandingPage() {
       </section>
 
       {/* How It Works — Connected 3D Pipeline */}
-      <section id="how-it-works" className="relative border-y border-slate-200/80 bg-white/90 py-16 backdrop-blur-sm">
+      <section
+        id="how-it-works"
+        className="relative border-y border-white/10 bg-[#060E21]/75 py-16 backdrop-blur-md"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <div className="mx-auto max-w-2xl text-center">
-              <span className="inline-flex rounded-full border border-indigo-200 bg-indigo-50/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
+              <span className="inline-flex rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-300">
                 Patient Workflow
               </span>
-              <h2 className="mt-3 text-3xl font-extrabold text-[#102A43]">
+              <h2 className="mt-3 text-3xl font-extrabold text-white">
                 How Smart Health Triage Works
               </h2>
-              <p className="mt-2 text-sm text-[#64748B]">
+              <p className="mt-2 text-sm text-slate-300">
                 Four guided stages from natural-language symptom intake to verified doctor booking.
               </p>
             </div>
@@ -285,21 +285,21 @@ export default function LandingPage() {
           <div className="relative mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-11 left-12 right-12 hidden h-[2px] bg-gradient-to-r from-[#4F46E5]/30 via-[#06B6D4]/50 to-[#0D9488]/30 lg:block"
+              className="pointer-events-none absolute top-11 left-12 right-12 hidden h-[2px] bg-gradient-to-r from-[#4F46E5]/50 via-[#06B6D4]/70 to-[#0D9488]/50 lg:block"
             />
             {WORKFLOW_STEPS.map((item, idx) => (
               <ScrollReveal key={item.step} delay={idx * 80}>
                 <TiltCard3D
-                  intensity={5}
+                  intensity={6}
                   glow="indigo"
-                  className="relative h-full rounded-2xl border border-slate-200/90 bg-[#F4F7FC]/90 p-6 backdrop-blur-sm hover:border-[#4F46E5]/40"
+                  className="sht-glass-dark relative h-full rounded-2xl p-6 hover:border-cyan-400/45"
                 >
                   <div className="relative z-20">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#060D1E] via-[#4F46E5] to-[#06B6D4] font-[var(--font-mono)] text-xs font-extrabold text-white shadow-md">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] via-[#2563EB] to-[#06B6D4] font-[var(--font-mono)] text-xs font-extrabold text-white shadow-[0_6px_18px_-4px_rgba(6,182,212,0.6)]">
                       {item.step}
                     </span>
-                    <h3 className="mt-4 text-base font-bold text-[#102A43]">{item.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[#64748B]">{item.desc}</p>
+                    <h3 className="mt-4 text-base font-bold text-white">{item.title}</h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">{item.desc}</p>
                   </div>
                 </TiltCard3D>
               </ScrollReveal>
@@ -311,68 +311,79 @@ export default function LandingPage() {
       {/* AI Health Assessment & Benefits + Futuristic CTA */}
       <section className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-6 lg:px-8">
         <ScrollReveal>
-          <div className="grid items-center gap-8 rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_18px_48px_-16px_rgba(16,42,67,0.12)] backdrop-blur-md sm:p-10 lg:grid-cols-2">
+          <div className="sht-glass-dark grid items-center gap-8 rounded-3xl p-6 sm:p-10 lg:grid-cols-2">
             <div className="space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold text-[#4F46E5]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200">
                 <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" />
                 Transparent AI &amp; ML Decision Support
               </span>
-              <h2 className="text-2xl font-extrabold text-[#102A43] sm:text-3xl">
+              <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
                 Calibrated ML Predictions With Honest Uncertainty Reporting
               </h2>
-              <p className="text-sm leading-relaxed text-[#64748B]">
+              <p className="text-sm leading-relaxed text-slate-300">
                 Instead of hiding behind overconfident single labels, our FastAPI ML engine reports
                 Top-K calibrated probabilities alongside Shannon entropy confidence tiers, local
                 log-odds symptom contributions, and Out-of-Distribution (OOD) alerts—defaulting
                 safely to a General Physician whenever symptom information is insufficient.
               </p>
-              <ul className="space-y-2 text-xs text-[#172B4D]">
+              <ul className="space-y-2 text-xs text-slate-200">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   Monotonic urgency escalation: SELF_CARE &lt; ROUTINE &lt; URGENT &lt; EMERGENCY
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   Offline resilience: Never fabricates predictions if ML service is unreachable
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   Curated on 56,762 leak-free symptom vectors (StratifiedGroupKFold verified)
                 </li>
               </ul>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Card hoverable className="border-slate-200/80 bg-[#F4F7FC]/85 p-5">
-                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0D9488] to-[#06B6D4] text-white shadow-xs">
-                  <UserCheck className="h-4 w-4" />
+              <TiltCard3D
+                intensity={6}
+                glow="teal"
+                className="rounded-2xl border border-white/15 bg-white/8 p-5 backdrop-blur-md"
+              >
+                <div className="relative z-20">
+                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0D9488] to-[#06B6D4] text-white shadow-xs">
+                    <UserCheck className="h-4 w-4" />
+                  </div>
+                  <h3 className="text-sm font-bold text-white">Benefits for Patients</h3>
+                  <ul className="mt-2.5 space-y-1.5 text-xs text-slate-300">
+                    <li>• Clear next steps in English or Hinglish</li>
+                    <li>• Faster specialist discovery &amp; booking</li>
+                    <li>• Editable OCR report verification</li>
+                  </ul>
                 </div>
-                <h3 className="text-sm font-bold text-[#102A43]">Benefits for Patients</h3>
-                <ul className="mt-2.5 space-y-1.5 text-xs text-[#64748B]">
-                  <li>• Clear next steps in English or Hinglish</li>
-                  <li>• Faster specialist discovery &amp; booking</li>
-                  <li>• Editable OCR report verification</li>
-                </ul>
-              </Card>
-              <Card hoverable className="border-slate-200/80 bg-[#F4F7FC]/85 p-5">
-                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#2563EB] text-white shadow-xs">
-                  <Stethoscope className="h-4 w-4" />
+              </TiltCard3D>
+              <TiltCard3D
+                intensity={6}
+                glow="indigo"
+                className="rounded-2xl border border-white/15 bg-white/8 p-5 backdrop-blur-md"
+              >
+                <div className="relative z-20">
+                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#2563EB] text-white shadow-xs">
+                    <Stethoscope className="h-4 w-4" />
+                  </div>
+                  <h3 className="text-sm font-bold text-white">Benefits for Clinicians</h3>
+                  <ul className="mt-2.5 space-y-1.5 text-xs text-slate-300">
+                    <li>• Structured pre-visit symptom handoffs</li>
+                    <li>• One-click AI summary verification &amp; edits</li>
+                    <li>• Conflict-free clinic schedule controls</li>
+                  </ul>
                 </div>
-                <h3 className="text-sm font-bold text-[#102A43]">Benefits for Clinicians</h3>
-                <ul className="mt-2.5 space-y-1.5 text-xs text-[#64748B]">
-                  <li>• Structured pre-visit symptom handoffs</li>
-                  <li>• One-click AI summary verification &amp; edits</li>
-                  <li>• Conflict-free clinic schedule controls</li>
-                </ul>
-              </Card>
+              </TiltCard3D>
             </div>
           </div>
         </ScrollReveal>
 
         {/* Trust & Privacy Futuristic Banner */}
         <ScrollReveal variant="scale-in">
-          <div className="sht-mesh-dark relative overflow-hidden rounded-3xl p-8 text-white shadow-[0_24px_60px_-14px_rgba(6,13,30,0.45)] sm:p-12">
-            <AmbientBackground variant="dark" interactive={false} />
+          <div className="sht-mesh-dark relative overflow-hidden rounded-3xl border border-cyan-400/20 p-8 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.75)] sm:p-12">
             <div className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
               <div className="max-w-2xl space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur-sm">

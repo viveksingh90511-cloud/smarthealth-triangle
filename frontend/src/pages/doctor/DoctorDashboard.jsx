@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Calendar, ClipboardCheck, Clock, Sparkles, Users } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getDashboardSummary } from "../../api/appointmentsApi.js";
-import AmbientBackground from "../../components/motion/AmbientBackground.jsx";
 import { StatusBadge, UrgencyBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
@@ -86,13 +85,12 @@ export default function DoctorDashboard() {
         <ErrorState title="Could not load dashboard" message={error} onRetry={loadDashboard} />
       ) : (
         <>
-          <div className="sht-mesh-dark relative overflow-hidden rounded-3xl p-5 text-white shadow-[0_18px_44px_-14px_rgba(6,13,30,0.4)] sm:px-7">
-            <AmbientBackground variant="dark" interactive={false} />
+          <div className="relative overflow-hidden rounded-3xl border border-indigo-400/25 bg-[#060E21]/68 p-5 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.65)] backdrop-blur-xl sm:px-7">
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-white/10 px-3 py-0.5 text-[11px] font-bold text-cyan-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-bold text-cyan-200">
                   <Sparkles className="h-3 w-3 text-[#06B6D4]" />
-                  Pre-Consultation Triage Queue
+                  Pre-Consultation Triage Queue · Live 3D Cardiac Telemetry
                 </span>
                 <p className="mt-2 text-sm font-semibold text-slate-200">
                   AI-labelled symptom summaries and patient-verified lab extracts ready for clinical

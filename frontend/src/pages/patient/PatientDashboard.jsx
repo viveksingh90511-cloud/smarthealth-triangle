@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getDashboardSummary } from "../../api/appointmentsApi.js";
-import AmbientBackground from "../../components/motion/AmbientBackground.jsx";
 import TiltCard3D from "../../components/motion/TiltCard3D.jsx";
 import { StatusBadge, UrgencyBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -126,13 +125,12 @@ export default function PatientDashboard() {
         <>
           {/* Futuristic Personalized Hero + 3D Profile Card */}
           <div className="grid gap-5 lg:grid-cols-3">
-            <div className="sht-mesh-dark relative overflow-hidden rounded-3xl p-6 text-white shadow-[0_20px_50px_-14px_rgba(6,13,30,0.45)] lg:col-span-2">
-              <AmbientBackground variant="dark" interactive={false} />
+            <div className="relative overflow-hidden rounded-3xl border border-cyan-400/20 bg-[#060E21]/68 p-6 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.65)] backdrop-blur-xl lg:col-span-2">
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-white/10 px-3 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm">
                     <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" />
-                    AI Symptom Assessment Ready
+                    AI Symptom Assessment Ready · Live 3D Bio-Health
                   </span>
                   <h2 className="text-xl font-extrabold text-white sm:text-2xl">
                     Hello, {user?.name || "Patient"}
