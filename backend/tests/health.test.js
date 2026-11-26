@@ -23,8 +23,6 @@ import { createApp } from "../src/app.js";
       assert.ok(res.body.dependencies.database.status);
       assert.equal(res.body.dependencies.ml_service.status, "ok");
       assert.equal(res.body.dependencies.ml_service.model_loaded, true);
-      assert.equal(typeof res.body.dependencies.email.configured, "boolean");
-      assert.ok(["gmail-smtp", "brevo-http", "none"].includes(res.body.dependencies.email.provider));
     });
 
       it("Protected domain routes enforce Bearer JWT authentication (401 when unauthenticated)", async () => {

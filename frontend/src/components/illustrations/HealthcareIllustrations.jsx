@@ -134,9 +134,9 @@ export function AuthHealthcareIllustration() {
             <p className="mt-0.5 font-bold text-white">60 Conditions · 179 Symptoms</p>
           </div>
           <div className="rounded-xl bg-white/10 p-2.5">
-            <p className="text-sky-200">Verified Access</p>
+            <p className="text-sky-200">Secure Access</p>
             <p className="mt-0.5 flex items-center gap-1 font-bold text-teal-300">
-              <Lock className="h-3 w-3" /> Gmail OTP Verified
+              <Lock className="h-3 w-3" /> JWT &amp; RBAC Protected
             </p>
           </div>
         </div>

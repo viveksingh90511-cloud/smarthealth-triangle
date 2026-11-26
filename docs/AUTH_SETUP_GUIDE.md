@@ -1,6 +1,6 @@
-# Smart Health Triage — Authentication & Provider Setup Guide
+# Smart Health Triage — Authentication & Environment Setup Guide
 
-This guide explains how to configure MongoDB, JWT secrets, and Gmail SMTP (Email OTP) for real delivery.
+This guide explains how to configure MongoDB, JWT secrets, and seed accounts for local development and production.
 
 ---
 
@@ -25,37 +25,15 @@ Set `MONGODB_URI`:
 
 ---
 
-## 2. Configure Gmail SMTP for Real Email OTP (`Nodemailer`)
+## 2. Authentication Flow (Direct Registration & JWT Login)
 
-Gmail blocks regular account passwords for SMTP. You must use a **Google App Password**:
-
-1. Sign in to your Google Account -> **Security**.
-2. Enable **2-Step Verification** if it is not already enabled.
-3. Open **App Passwords** (`https://myaccount.google.com/apppasswords`).
-4. Select App: **Mail**, Device: **Smart Health Triage**, and click **Generate**.
-5. Copy the 16-character password (remove spaces) into `backend/.env`:
-
-```env
-EMAIL_USER=youraccount@gmail.com
-EMAIL_APP_PASSWORD=abcdefghijklmnop
-EMAIL_FROM=Smart Health Triage <youraccount@gmail.com>
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_SECURE=true
-```
+1. `POST /api/auth/register` validates inputs, hashes password with bcrypt, creates `PatientProfile` or `PENDING` `DoctorProfile`, and activates the account immediately.
+2. `POST /api/auth/login` issues a short-lived Bearer JWT `accessToken` and an `HttpOnly` refresh cookie (`sht_refresh_token`) with rotation + replay detection.
+3. In production across separate frontend/backend domains (Vercel -> Render), set `COOKIE_SAME_SITE=none`.
 
 ---
 
-## 3. Development Mode vs Production Mode
-
-| Mode (`NODE_ENV`) | When Email Credentials Are Missing | When Credentials Are Configured |
-| :--- | :--- | :--- |
-| **`development`** | Clearly labelled **Development Mode** banner appears in the UI with setup instructions and a local dev OTP preview so you can test the full verification workflow locally. | Sends real Gmail SMTP emails. |
-| **`production`** | **Refuses to simulate delivery** (`503 Service Unavailable`) and never exposes OTP previews or preview role logins. | Sends real Gmail SMTP emails; sets `Secure` + `SameSite=Strict` cookies. |
-
----
-
-## 4. Seed Demo Verified Accounts (Development Only)
+## 3. Seed Demo Accounts (Development Only)
 
 To quickly test Patient, Doctor, and Admin logins in local development:
 

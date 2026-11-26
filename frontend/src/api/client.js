@@ -51,7 +51,6 @@ function buildStructuredError(error) {
   err.code = data.code || "NETWORK_ERROR";
   err.details = data.details || [];
   err.email = data.email;
-  err.remainingAttempts = data.remainingAttempts;
   err.retryAfterSeconds = data.retryAfterSeconds;
   return err;
 }
@@ -61,10 +60,6 @@ const SKIP_REFRESH_PATHS = [
   "/auth/register",
   "/auth/refresh",
   "/auth/logout",
-  "/auth/forgot-password",
-  "/auth/verify-reset-otp",
-  "/auth/reset-password",
-  "/auth/verify-email-otp",
 ];
 
 apiClient.interceptors.response.use(

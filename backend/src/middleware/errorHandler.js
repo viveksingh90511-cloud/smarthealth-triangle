@@ -30,7 +30,6 @@ export function errorHandler(err, _req, res, _next) {
   };
 
   if (err.details) payload.details = err.details;
-  if (typeof err.remainingAttempts === "number") payload.remainingAttempts = err.remainingAttempts;
   if (typeof err.retryAfterSeconds === "number") payload.retryAfterSeconds = err.retryAfterSeconds;
   if (err.email) payload.email = err.email;
 

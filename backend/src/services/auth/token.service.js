@@ -158,7 +158,6 @@ export async function rotateRefreshSession(rawRefreshToken, { userAgent = "", ip
   const user = await User.findById(payload.sub);
   if (
     !user ||
-    !user.emailVerified ||
     user.accountStatus !== ACCOUNT_STATUS.ACTIVE ||
     user.tokenVersion !== payload.tv
   ) {

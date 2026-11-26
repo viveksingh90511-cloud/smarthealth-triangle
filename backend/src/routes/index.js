@@ -11,7 +11,6 @@ import { createUsersRouter } from "./users.routes.js";
 
 export function createApiRouter({
   checkMlHealthFn,
-  sendEmailFn,
   predictSymptomsFn,
   extractEntitiesFn,
   generateLlmAssessmentFn,
@@ -27,7 +26,7 @@ export function createApiRouter({
   const router = Router();
 
   router.use("/health", createHealthRouter({ checkMlHealthFn }));
-  router.use("/auth", createAuthRouter({ sendEmailFn, disableRateLimit }));
+  router.use("/auth", createAuthRouter({ disableRateLimit }));
   router.use("/users", createUsersRouter());
   router.use(
     "/triage",

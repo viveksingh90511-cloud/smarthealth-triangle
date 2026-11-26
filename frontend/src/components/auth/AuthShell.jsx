@@ -39,7 +39,7 @@ export default function AuthShell({ title, subtitle, stepBadge, children, footer
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />
-                      Gmail OTP identity verification
+                      JWT session &amp; bcrypt password security
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />

@@ -57,12 +57,12 @@ const userSchema = new mongoose.Schema(
     },
     emailVerified: {
       type: Boolean,
-      default: false,
+      default: true,
     },
     accountStatus: {
       type: String,
       enum: Object.values(ACCOUNT_STATUS),
-      default: ACCOUNT_STATUS.PENDING_VERIFICATION,
+      default: ACCOUNT_STATUS.ACTIVE,
     },
     termsAcceptedAt: {
       type: Date,

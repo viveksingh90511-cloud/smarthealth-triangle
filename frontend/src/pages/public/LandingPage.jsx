@@ -307,7 +307,7 @@ export default function LandingPage() {
                                           Trust, Security &amp; Patient Privacy First
                                         </div>
                                         <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
-                                          Protected by Dual OTP Identity, RBAC &amp; Server-Side Isolation
+                                          Protected by JWT Authentication, RBAC &amp; Server-Side Isolation
                                         </h2>
                                         <p className="text-sm leading-relaxed text-slate-200">
                                           All AI credentials, JWT refresh families, bcrypt password hashes, and authorized
@@ -316,7 +316,7 @@ export default function LandingPage() {
                                       </div>
                                       <div className="flex flex-wrap gap-3">
                                         <Button size="lg" variant="primary" onClick={() => navigate("/register")}>
-                                          Create Verified Account
+                                          Create Free Account
                                           <ArrowRight className="h-4 w-4" />
                                         </Button>
                                         <Button

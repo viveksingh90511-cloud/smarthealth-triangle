@@ -9,13 +9,9 @@ import { ToastProvider } from "./context/ToastContext.jsx";
 
 // Public & Auth pages
 import AboutPage from "./pages/public/AboutPage.jsx";
-import ForgotPasswordPage from "./pages/public/ForgotPasswordPage.jsx";
 import LandingPage from "./pages/public/LandingPage.jsx";
 import LoginPage from "./pages/public/LoginPage.jsx";
 import RegisterPage from "./pages/public/RegisterPage.jsx";
-import ResetPasswordPage from "./pages/public/ResetPasswordPage.jsx";
-import ResetPasswordSuccessPage from "./pages/public/ResetPasswordSuccessPage.jsx";
-import VerifyEmailOtpPage from "./pages/public/VerifyEmailOtpPage.jsx";
 
 // Patient pages
 import AppointmentBookingPage from "./pages/patient/AppointmentBookingPage.jsx";
@@ -56,10 +52,6 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/verify-email" element={<VerifyEmailOtpPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/reset-password-success" element={<ResetPasswordSuccessPage />} />
           </Route>
 
           {/* Patient Portal Routes */}

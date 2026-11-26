@@ -5,7 +5,6 @@
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const E164_PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
-const OTP_REGEX = /^\d{6}$/;
 
 export function normalizeEmail(email) {
   if (typeof email !== "string") return "";
@@ -51,21 +50,4 @@ export function validatePasswordStrength(password) {
     errors.push("Password must contain at least one special character.");
   }
   return errors;
-}
-
-export function isValidOtp(otp) {
-  return typeof otp === "string" && OTP_REGEX.test(otp.trim());
-}
-
-export function maskEmail(email) {
-  const normalized = normalizeEmail(email);
-  const [local, domain] = normalized.split("@");
-  if (!local || !domain) return "***";
-  if (local.length <= 2) return `${local[0] || "*"}*@${domain}`;
-  return `${local[0]}${"*".repeat(Math.min(local.length - 2, 5))}${local[local.length - 1]}@${domain}`;
-}
-
-export function maskPhone(phone) {
-  if (!phone || phone.length < 6) return "***";
-  return `${phone.slice(0, 3)}${"*".repeat(Math.max(phone.length - 7, 4))}${phone.slice(-4)}`;
 }

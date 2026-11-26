@@ -31,14 +31,6 @@ services:
         value: 5000
       - key: COOKIE_SAME_SITE
         value: none
-      - key: EMAIL_PROVIDER
-        value: auto
-      - key: SMTP_HOST
-        value: smtp.gmail.com
-      - key: SMTP_PORT
-        value: 465
-      - key: SMTP_SECURE
-        value: "true"
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -51,14 +43,6 @@ services:
         sync: false
       # Paste your live https://smart-health-triage-ml.onrender.com URL here
       - key: ML_SERVICE_URL
-        sync: false
-      - key: EMAIL_USER
-        sync: false
-      - key: EMAIL_APP_PASSWORD
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      - key: BREVO_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false

@@ -24,11 +24,9 @@ export default function LoginPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [unverifiedAction, setUnverifiedAction] = useState(null);
 
   const onSubmit = async (data) => {
     setServerError("");
-    setUnverifiedAction(null);
     setIsSubmitting(true);
     try {
       const user = await login({
@@ -63,7 +61,7 @@ export default function LoginPage() {
     <AuthShell
       stepBadge="Secure Portal Access"
       title="Sign in to Smart Health Triage"
-      subtitle="Enter your verified Gmail address and password to access your healthcare portal."
+      subtitle="Enter your Gmail address and password to access your healthcare portal."
       footer={
         <>
           New to Smart Health Triage?{" "}
@@ -75,17 +73,8 @@ export default function LoginPage() {
     >
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {serverError && (
-              <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-800" role="alert">
-                <p className="font-medium">{serverError}</p>
-                {unverifiedAction && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => navigate(unverifiedAction.path, { state: unverifiedAction.state })}
-                  >
-                    {unverifiedAction.label}
-                  </Button>
-                )}
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800" role="alert">
+                {serverError}
               </div>
             )}
 
@@ -123,7 +112,7 @@ export default function LoginPage() {
               })}
             />
 
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center text-xs">
                 <label className="flex items-center gap-2 text-[#64748B]">
                   <input
                     type="checkbox"
@@ -132,9 +121,6 @@ export default function LoginPage() {
                   />
                   Remember me (30-day refresh)
                 </label>
-                  <Link to="/forgot-password" className="font-semibold text-[#2563EB] hover:underline">
-                    Forgot password?
-                  </Link>
                 </div>
 
                 <Button

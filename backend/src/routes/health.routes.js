@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { getDatabaseStatus } from "../config/db.js";
 import { checkMlHealth } from "../services/ml/mlClient.service.js";
-import { getEmailProviderStatus } from "../services/notifications/email.service.js";
 
 export function createHealthRouter({ checkMlHealthFn = checkMlHealth } = {}) {
   const router = Router();
@@ -16,7 +15,6 @@ export function createHealthRouter({ checkMlHealthFn = checkMlHealth } = {}) {
       dependencies: {
         database: getDatabaseStatus(),
         ml_service: mlHealth,
-        email: getEmailProviderStatus(),
       },
     });
   });

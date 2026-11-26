@@ -41,19 +41,6 @@ export const env = {
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS || (nodeEnv === "test" ? 4 : 12)),
   cookieSameSite: (process.env.COOKIE_SAME_SITE || (nodeEnv === "production" ? "strict" : "lax")).toLowerCase(),
 
-  otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES || 5),
-  otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS || 5),
-  otpResendCooldownSeconds: Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 60),
-
-  emailProvider: (process.env.EMAIL_PROVIDER || "auto").toLowerCase(),
-  emailUser: process.env.EMAIL_USER || "",
-  emailAppPassword: (process.env.EMAIL_APP_PASSWORD || "").replace(/\s+/g, ""),
-  emailFrom: process.env.EMAIL_FROM || process.env.EMAIL_USER || "Smart Health Triage <no-reply@smarthealthtriage.local>",
-  smtpHost: process.env.SMTP_HOST || "smtp.gmail.com",
-  smtpPort: Number(process.env.SMTP_PORT || 465),
-  smtpSecure: (process.env.SMTP_SECURE || "true").toLowerCase() !== "false",
-  brevoApiKey: process.env.BREVO_API_KEY || "",
-
   llmProvider: process.env.LLM_PROVIDER || "gemini",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",

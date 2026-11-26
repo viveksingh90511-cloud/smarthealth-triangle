@@ -5,24 +5,17 @@ import { createAuthRateLimiters } from "../middleware/rateLimit.middleware.js";
 import { USER_ROLES } from "../models/User.model.js";
 
 export function createAuthRouter({
-  sendEmailFn,
   disableRateLimit = false,
 } = {}) {
   const router = Router();
-  const controller = createAuthController({ sendEmailFn });
+  const controller = createAuthController();
   const limiters = createAuthRateLimiters({ disable: disableRateLimit });
 
   router.post("/register", limiters.registerLimiter, controller.register);
-  router.post("/send-email-otp", limiters.otpSendLimiter, controller.sendEmailOtp);
-  router.post("/verify-email-otp", limiters.otpVerifyLimiter, controller.verifyEmailOtp);
 
   router.post("/login", limiters.loginLimiter, controller.login);
   router.post("/refresh", controller.refresh);
   router.post("/logout", controller.logout);
-
-  router.post("/forgot-password", limiters.forgotPasswordLimiter, controller.forgotPassword);
-  router.post("/verify-reset-otp", limiters.otpVerifyLimiter, controller.verifyResetOtp);
-  router.post("/reset-password", limiters.otpVerifyLimiter, controller.resetPassword);
 
   router.get("/me", requireAuth, controller.me);
 

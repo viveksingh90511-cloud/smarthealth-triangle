@@ -1,11 +1,9 @@
 import bcrypt from "bcryptjs";
 import { env } from "../config/env.js";
 import { DOCTOR_VERIFICATION_STATUS, DoctorProfile } from "../models/DoctorProfile.model.js";
-import { OTP_PURPOSES } from "../models/OtpVerification.model.js";
 import { PatientProfile } from "../models/PatientProfile.model.js";
 import { Specialization } from "../models/Specialization.model.js";
 import { ACCOUNT_STATUS, USER_ROLES, User } from "../models/User.model.js";
-import { consumeResetToken, createOtpRecord, verifyOtpRecord } from "../services/auth/otp.service.js";
 import {
   AuthError,
   REFRESH_COOKIE_NAME,
@@ -17,11 +15,8 @@ import {
   rotateRefreshSession,
   signAccessToken,
 } from "../services/auth/token.service.js";
-import { sendOtpEmail } from "../services/notifications/email.service.js";
 import {
   isValidEmail,
-  isValidOtp,
-  maskEmail,
   normalizeEmail,
   normalizePhone,
   validatePasswordStrength,
@@ -32,9 +27,7 @@ const LOCK_DURATION_MS = 15 * 60 * 1000;
 // Precomputed dummy bcrypt hash to equalize timing when login email does not exist
 const DUMMY_HASH = "$2a$04$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-export function createAuthController({
-  sendEmailFn = sendOtpEmail,
-} = {}) {
+export function createAuthController() {
   return {
     async register(req, res, next) {
       try {
@@ -96,9 +89,7 @@ export function createAuthController({
         const existingByEmail = await User.findOne({ normalizedEmail });
         if (existingByEmail) {
           throw new AuthError(
-            existingByEmail.accountStatus === ACCOUNT_STATUS.PENDING_VERIFICATION
-              ? "This email is already registered and pending verification. Please complete OTP verification."
-              : "An account with this email address already exists.",
+            "An account with this email address already exists. Please sign in.",
             409,
             "DUPLICATE_EMAIL",
             { email: existingByEmail.email }
@@ -143,91 +134,6 @@ export function createAuthController({
           message: "Registration successful! You can now sign in.",
           user: user.toJSON(),
           nextStep: "LOGIN",
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async sendEmailOtp(req, res, next) {
-      try {
-        const { email } = req.body || {};
-        if (!isValidEmail(email)) {
-          throw new AuthError("Please provide a valid email address.", 400, "INVALID_EMAIL");
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-        if (!user) {
-          throw new AuthError("No registration record found for this email.", 404, "USER_NOT_FOUND");
-        }
-        if (user.emailVerified) {
-          throw new AuthError("Email address is already verified.", 400, "EMAIL_ALREADY_VERIFIED");
-        }
-
-        const { otp, expiresInSeconds, resendCooldownSeconds } = await createOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-          target: normalizedEmail,
-          enforceCooldown: true,
-        });
-
-        const delivery = await sendEmailFn({
-          to: normalizedEmail,
-          recipientName: user.name,
-          otp,
-          purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-        });
-
-        return res.json({
-          message: "Verification OTP sent to your email address.",
-          emailMasked: maskEmail(normalizedEmail),
-          expiresInSeconds,
-          resendCooldownSeconds,
-          delivery,
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async verifyEmailOtp(req, res, next) {
-      try {
-        const { email, otp } = req.body || {};
-        if (!isValidEmail(email) || !isValidOtp(otp)) {
-          throw new AuthError(
-            "Valid email address and 6-digit OTP are required.",
-            400,
-            "VALIDATION_ERROR"
-          );
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-        if (!user) {
-          throw new AuthError("Account not found for this email.", 404, "USER_NOT_FOUND");
-        }
-        if (user.emailVerified) {
-          throw new AuthError("Email address is already verified.", 400, "EMAIL_ALREADY_VERIFIED");
-        }
-
-        await verifyOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.EMAIL_VERIFICATION,
-          otp,
-        });
-
-        user.emailVerified = true;
-        user.accountStatus = ACCOUNT_STATUS.ACTIVE;
-        await user.save();
-
-        return res.json({
-          message: "Email verified successfully. Your account is now active.",
-          verified: true,
-          emailVerified: true,
-          accountStatus: user.accountStatus,
-          nextStep: "LOGIN",
-          email: user.email,
         });
       } catch (err) {
         return next(err);
@@ -336,132 +242,6 @@ export function createAuthController({
         await revokeRefreshToken(rawRefreshToken);
         res.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshCookieOptions());
         return res.json({ message: "Logged out successfully." });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async forgotPassword(req, res, next) {
-      try {
-        const { email } = req.body || {};
-        if (!isValidEmail(email)) {
-          throw new AuthError("Please enter a valid email address.", 400, "INVALID_EMAIL");
-        }
-
-        const genericResponse = {
-          message:
-            "If an account with that email exists, a 6-digit password reset verification code has been sent.",
-          expiresInSeconds: env.otpExpiryMinutes * 60,
-          resendCooldownSeconds: env.otpResendCooldownSeconds,
-        };
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-
-        if (!user || user.accountStatus === ACCOUNT_STATUS.SUSPENDED) {
-          return res.json(genericResponse);
-        }
-
-        const { otp } = await createOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.PASSWORD_RESET,
-          target: normalizedEmail,
-          enforceCooldown: true,
-        });
-
-        const delivery = await sendEmailFn({
-          to: normalizedEmail,
-          recipientName: user.name,
-          otp,
-          purpose: OTP_PURPOSES.PASSWORD_RESET,
-        });
-
-        // In production/test NEVER leak account existence via delivery metadata.
-        // In local development only, show dev-mode notice if SMTP is unconfigured.
-        if (env.nodeEnv === "development" && delivery?.mode === "development") {
-          return res.json({ ...genericResponse, delivery });
-        }
-
-        return res.json(genericResponse);
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async verifyResetOtp(req, res, next) {
-      try {
-        const { email, otp } = req.body || {};
-        if (!isValidEmail(email) || !isValidOtp(otp)) {
-          throw new AuthError(
-            "Valid email address and 6-digit OTP are required.",
-            400,
-            "VALIDATION_ERROR"
-          );
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail });
-        if (!user) {
-          throw new AuthError("Invalid or expired verification code.", 400, "OTP_INVALID");
-        }
-
-        const { resetToken } = await verifyOtpRecord({
-          userId: user._id,
-          purpose: OTP_PURPOSES.PASSWORD_RESET,
-          otp,
-          issueResetToken: true,
-        });
-
-        return res.json({
-          verified: true,
-          resetToken,
-          message: "Verification code confirmed. You may now set a new password.",
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-
-    async resetPassword(req, res, next) {
-      try {
-        const { email, resetToken, newPassword, confirmNewPassword } = req.body || {};
-        const errors = [];
-
-        if (!isValidEmail(email)) {
-          errors.push("Valid email address is required.");
-        }
-        if (!resetToken || typeof resetToken !== "string") {
-          errors.push("Verified reset token is required.");
-        }
-        errors.push(...validatePasswordStrength(newPassword));
-        if (newPassword !== confirmNewPassword) {
-          errors.push("Confirm new password must match new password.");
-        }
-
-        if (errors.length > 0) {
-          throw new AuthError("Validation failed.", 400, "VALIDATION_ERROR", { details: errors });
-        }
-
-        const normalizedEmail = normalizeEmail(email);
-        const user = await User.findOne({ normalizedEmail }).select("+passwordHash");
-        if (!user) {
-          throw new AuthError("Invalid or expired password reset request.", 400, "RESET_TOKEN_INVALID");
-        }
-
-        await consumeResetToken({ userId: user._id, resetToken });
-
-        user.passwordHash = await bcrypt.hash(newPassword, env.bcryptSaltRounds);
-        user.tokenVersion = (user.tokenVersion || 0) + 1;
-        user.failedLoginAttempts = 0;
-        user.lockUntil = null;
-        await user.save();
-
-        await revokeAllUserRefreshTokens(user._id);
-        res.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshCookieOptions());
-
-        return res.json({
-          message: "Password reset successful. All existing sessions have been signed out.",
-        });
       } catch (err) {
         return next(err);
       }

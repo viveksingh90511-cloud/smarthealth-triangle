@@ -20,27 +20,22 @@ vi.mock("../api/client.js", () => ({
 
 vi.mock("../api/authApi.js", () => ({
   registerUser: vi.fn(),
-  sendEmailOtp: vi.fn(),
-  verifyEmailOtp: vi.fn(),
   loginUser: vi.fn(),
   refreshAuthSession: vi.fn(),
   logoutUser: vi.fn(),
-  requestForgotPassword: vi.fn(),
-  verifyResetOtp: vi.fn(),
-  resetPassword: vi.fn(),
   fetchCurrentUser: vi.fn(),
 }));
 
 const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true };
 
-describe("Authentication Pages & Multi-Step Verification Flows", () => {
+describe("Authentication Pages & Direct Registration/Login Flows", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
     vi.clearAllMocks();
   });
 
-  it("validates registration inputs and navigates directly to Sign In on success", async () => {
+  it("validates registration inputs and navigates directly to Sign In without OTP", async () => {
     authApi.registerUser.mockResolvedValueOnce({
       user: { email: "aarav@gmail.com" },
       nextStep: "LOGIN",
@@ -52,6 +47,8 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
         <App />
       </MemoryRouter>
     );
+
+    expect(screen.queryByText(/OTP/i)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: "Aarav Sharma" } });
     fireEvent.change(screen.getByLabelText(/Gmail Address/i), { target: { value: "aarav@gmail.com" } });
@@ -65,41 +62,7 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     ).toBeInTheDocument();
   });
 
-  it("verifies email OTP, activates account immediately, and proceeds to Sign In", async () => {
-    sessionStorage.setItem(
-      "sht_pending_verification",
-      JSON.stringify({ email: "aarav@gmail.com" })
-    );
-    authApi.verifyEmailOtp.mockResolvedValueOnce({
-      verified: true,
-      emailVerified: true,
-      accountStatus: "ACTIVE",
-      nextStep: "LOGIN",
-      message: "Email verified successfully. Your account is now active.",
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/verify-email"]} future={ROUTER_FUTURE}>
-        <App />
-      </MemoryRouter>
-    );
-
-    "123456".split("").forEach((digit, idx) => {
-      fireEvent.change(screen.getByLabelText(`OTP digit ${idx + 1}`), { target: { value: digit } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Verify Email OTP/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Account Verified & Active!/i })
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Proceed to Sign In/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Sign in to Smart Health Triage/i })
-    ).toBeInTheDocument();
-  });
-
-  it("toggles password visibility and signs in registered users", async () => {
+  it("toggles password visibility, shows invalid credentials, and signs in registered users", async () => {
     const badCredsErr = new Error("Invalid email or password.");
     badCredsErr.code = "INVALID_CREDENTIALS";
     authApi.loginUser.mockRejectedValueOnce(badCredsErr);
@@ -109,6 +72,8 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
         <App />
       </MemoryRouter>
     );
+
+    expect(screen.queryByText(/Forgot password/i)).not.toBeInTheDocument();
 
     const main = screen.getByRole("main");
     const passwordInput = screen.getByLabelText("Password");
@@ -129,7 +94,6 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
         name: "Aarav Sharma",
         email: "aarav@gmail.com",
         role: "PATIENT",
-        emailVerified: true,
       },
     });
     fireEvent.click(within(main).getByRole("button", { name: /^Sign In$/i }));
@@ -137,47 +101,15 @@ describe("Authentication Pages & Multi-Step Verification Flows", () => {
     expect(await screen.findByText(/API: Connected/i)).toBeInTheDocument();
   });
 
-  it("completes forgot-password -> verify reset OTP -> reset password -> success page flow", async () => {
-    authApi.requestForgotPassword.mockResolvedValueOnce({
-      message: "If an account with that email exists, a 6-digit password reset verification code has been sent.",
-      resendCooldownSeconds: 60,
-    });
-    authApi.verifyResetOtp.mockResolvedValueOnce({
-      verified: true,
-      resetToken: "reset-token-abc",
-    });
-    authApi.resetPassword.mockResolvedValueOnce({
-      message: "Password reset successful.",
-    });
-
+  it("redirects removed OTP routes to Landing Page", async () => {
     render(
-      <MemoryRouter initialEntries={["/forgot-password"]} future={ROUTER_FUTURE}>
+      <MemoryRouter initialEntries={["/verify-email"]} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByLabelText(/Registered Gmail Address/i), {
-      target: { value: "aarav@gmail.com" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Send Reset OTP/i }));
-
     expect(
-      await screen.findByRole("heading", { name: /Enter reset verification code/i })
-    ).toBeInTheDocument();
-    "999888".split("").forEach((digit, idx) => {
-      fireEvent.change(screen.getByLabelText(`OTP digit ${idx + 1}`), { target: { value: digit } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Verify Reset OTP/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Set a new password/i })
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^New Password \*/i), { target: { value: "NewPass@456" } });
-    fireEvent.change(screen.getByLabelText(/^Confirm New Password \*/i), { target: { value: "NewPass@456" } });
-    fireEvent.click(screen.getByRole("button", { name: /Update Password/i }));
-
-    expect(
-      await screen.findByRole("heading", { name: /Password Reset Successful/i })
+      await screen.findByRole("heading", { name: /Your Health, Smarter Decisions/i })
     ).toBeInTheDocument();
   });
 });
