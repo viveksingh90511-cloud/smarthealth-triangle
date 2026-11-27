@@ -17,9 +17,9 @@ const VARIANTS = {
 };
 
 const SIZES = {
-  sm: "px-3.5 py-1.5 text-xs rounded-xl",
-  md: "px-4 py-2.5 text-sm rounded-xl",
-  lg: "px-5.5 py-3 text-sm rounded-xl",
+  sm: "min-h-[38px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs rounded-xl",
+  md: "min-h-[44px] px-4 py-2.5 text-sm rounded-xl",
+  lg: "min-h-[48px] px-5.5 py-3 text-sm rounded-xl",
 };
 
 export default function Button({

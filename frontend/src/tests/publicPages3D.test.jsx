@@ -110,13 +110,13 @@ describe("3D/4D Public Pages Separation, Compact Auth UI & Per-Dashboard 4D Back
 
     expect(await screen.findByRole("heading", { name: /Patient Dashboard/i })).toBeInTheDocument();
     const patientBg = container.querySelector("[data-backdrop-variant='PATIENT_DASHBOARD']");
-    expect(patientBg).toHaveAttribute("data-backdrop-image", "/visuals/hospital-patient-3d.jpg");
+    expect(patientBg).toHaveAttribute("data-backdrop-image", "/images/patient-care.jpg");
 
-    // Navigate to Patient Triage subpage -> switches to distinct triage 4D backdrop
+    // Navigate to Patient Triage subpage -> switches to distinct triage backdrop
     fireEvent.click(screen.getByRole("link", { name: /^New Triage$/i }));
     await screen.findByRole("heading", { name: /Start New Triage Assessment/i });
     const triageBg = container.querySelector("[data-backdrop-variant='PATIENT_TRIAGE']");
-    expect(triageBg).toHaveAttribute("data-backdrop-image", "/visuals/bg-patient-3d.jpg");
+    expect(triageBg).toHaveAttribute("data-backdrop-image", "/images/medical-equipment.jpg");
     unmount();
 
     localStorage.setItem("sht_phase1_preview_role", "DOCTOR");
@@ -130,7 +130,7 @@ describe("3D/4D Public Pages Separation, Compact Auth UI & Per-Dashboard 4D Back
     ).toBeInTheDocument();
     expect(
       docRender.container.querySelector("[data-backdrop-variant='DOCTOR_DASHBOARD']")
-    ).toHaveAttribute("data-backdrop-image", "/visuals/hospital-doctor-3d.jpg");
+    ).toHaveAttribute("data-backdrop-image", "/images/doctor-consultation.jpg");
     docRender.unmount();
 
     localStorage.setItem("sht_phase1_preview_role", "ADMIN");
@@ -144,6 +144,6 @@ describe("3D/4D Public Pages Separation, Compact Auth UI & Per-Dashboard 4D Back
     ).toBeInTheDocument();
     expect(
       adminRender.container.querySelector("[data-backdrop-variant='ADMIN_DASHBOARD']")
-    ).toHaveAttribute("data-backdrop-image", "/visuals/hospital-admin-3d.jpg");
+    ).toHaveAttribute("data-backdrop-image", "/images/hospital-operations.jpg");
   });
 });

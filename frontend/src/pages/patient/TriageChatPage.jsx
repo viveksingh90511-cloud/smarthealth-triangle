@@ -145,7 +145,7 @@ export default function TriageChatPage() {
       {isEmergency && <EmergencyAdvisoryBanner triggeredRules={state.safety.triggeredRules} />}
 
           <div className="grid gap-6 lg:grid-cols-12">
-            <Card className="flex h-[640px] flex-col overflow-hidden border-indigo-200/60 shadow-[0_20px_50px_-16px_rgba(6,13,30,0.16)] lg:col-span-8">
+            <Card className="flex h-[68dvh] min-h-[420px] flex-col overflow-hidden border-indigo-200/60 shadow-[0_20px_50px_-16px_rgba(6,13,30,0.16)] sm:h-[600px] lg:col-span-8 lg:h-[640px]">
               <span
                 aria-hidden="true"
                 className="block h-[2px] w-full bg-gradient-to-r from-[#4F46E5] via-[#06B6D4] to-[#0D9488]"

@@ -80,16 +80,16 @@ export default function NavbarProfileMenu({ compact = false }) {
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-label="Open profile menu"
-          className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pr-2.5 pl-1 text-left text-white transition hover:border-cyan-400/45 hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-cyan-400/60"
+          className="group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pr-2.5 pl-1 text-left text-[#102A43] transition-colors hover:border-blue-300 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
         >
           <UserAvatar src={avatarUrl} name={user.name} size={compact ? "xs" : "sm"} ring />
           {!compact && (
-            <span className="hidden max-w-[120px] truncate text-xs font-semibold text-slate-100 xl:inline">
+            <span className="hidden max-w-[120px] truncate text-xs font-semibold text-[#102A43] xl:inline">
               {user.name}
             </span>
           )}
           <ChevronDown
-            className={`h-3.5 w-3.5 text-slate-300 transition-transform duration-200 ${menuOpen ? "rotate-180 text-cyan-300" : ""
+            className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${menuOpen ? "rotate-180 text-[#2563EB]" : ""
               }`}
           />
         </button>
@@ -98,7 +98,7 @@ export default function NavbarProfileMenu({ compact = false }) {
           <div
             role="menu"
             aria-label="Profile actions"
-            className="animate-slide-down absolute right-0 z-50 mt-2 w-68 overflow-hidden rounded-2xl border border-white/15 bg-[#0A1328]/96 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.85)] backdrop-blur-2xl"
+            className="animate-slide-down absolute right-0 z-50 mt-2 w-68 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-white/15 bg-[#0A1328]/96 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.85)] backdrop-blur-2xl"
           >
             <div className="flex items-center gap-3 border-b border-white/10 bg-white/5 px-4 py-3.5">
               <UserAvatar src={avatarUrl} name={user.name} size="md" ring />

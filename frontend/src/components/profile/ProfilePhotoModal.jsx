@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -129,8 +128,6 @@ export default function ProfilePhotoModal({ open, onClose }) {
     clearPreviewAvatar,
   } = useAuth();
   const { addToast } = useToast();
-  const isTest = import.meta.env.MODE === "test";
-  const reduceMotion = useReducedMotion() || isTest;
 
   const fileInputRef = useRef(null);
   const cropImgRef = useRef(null);
@@ -615,51 +612,20 @@ export default function ProfilePhotoModal({ open, onClose }) {
     </div>
   );
 
-  if (isTest) {
-    if (!open) return null;
-    return (
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-[#040916]/75 p-4 backdrop-blur-md"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Manage Profile Photo"
-        onClick={(e) => {
-          if (e.target === e.currentTarget && !uploading && !removing) onClose();
-        }}
-      >
-        {dialogCard}
-      </div>
-    );
-  }
+  if (!open) return null;
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040916]/75 p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Manage Profile Photo"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !uploading && !removing) onClose();
-          }}
-        >
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 6 }}
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="w-full max-w-lg"
-          >
-            {dialogCard}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Manage Profile Photo"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !uploading && !removing) onClose();
+      }}
+    >
+      {dialogCard}
+    </div>
   );
 }
 

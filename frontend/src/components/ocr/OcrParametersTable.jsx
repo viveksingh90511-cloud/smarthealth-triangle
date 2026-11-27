@@ -71,9 +71,20 @@ export default function OcrParametersTable({
       </div>
 
       {tests.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-[#F5F8FC] p-4 text-center text-xs text-[#64748B]">
-          No structured lab rows detected automatically. Click <strong>Add Parameter</strong> or enter values in the
-          text box below.
+        <div className="space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-[#F5F8FC] p-4 text-center text-xs text-[#64748B]">
+          <p>
+            No structured lab rows detected automatically. Click <strong>Add Parameter</strong> or
+            enter values in the text box below.
+          </p>
+          <p className="text-[11px] text-[#475569]">
+            Tip: Upload the original lab PDF or a sharp high-res photo (&gt;600px wide) rather than
+            a small thumbnail. Or paste/type lab lines (e.g.{" "}
+            <code className="rounded bg-white px-1 py-0.5 text-[10px]">
+              Hemoglobin: 12.5 g/dL (13.0 - 17.0)
+            </code>
+            ) in the text box below and click <strong>Confirm &amp; Verify</strong> to auto-parse
+            them.
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">

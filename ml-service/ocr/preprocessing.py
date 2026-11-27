@@ -242,9 +242,9 @@ def preprocess_medical_image(raw_bytes: bytes) -> Dict[str, Any]:
     # 1. Resize for crisp OCR character height without blowing up large phone photos
     h, w = bgr.shape[:2]
     longest = max(h, w)
-    if longest < 1200:
-        scale = min(2.5, 1600.0 / max(longest, 1))
-        bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    if longest < 1500:
+        scale = min(6.0, 1800.0 / max(longest, 1))
+        bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_LANCZOS4)
     elif longest > 1900:
         scale = 1800.0 / float(longest)
         bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
@@ -255,11 +255,15 @@ def preprocess_medical_image(raw_bytes: bytes) -> Dict[str, Any]:
     # 3. Deskew / rotation correction
     deskewed, skew_angle, deskew_applied = deskew_grayscale(gray)
 
-    # 4. Noise removal (fast bilateral filter on large images to avoid CPU timeouts on constrained hosts)
-    if deskewed.shape[0] * deskewed.shape[1] <= 1_200_000:
-        denoised = cv2.fastNlMeansDenoising(deskewed, None, h=7, templateWindowSize=7, searchWindowSize=21)
+    # 3b. Crisp unsharp-masked grayscale preserves thin digits on upscaled low-res lab photos
+    blurred_mask = cv2.GaussianBlur(deskewed, (0, 0), 1.0)
+    upscaled_sharp = cv2.addWeighted(deskewed, 1.55, blurred_mask, -0.55, 0)
+
+    # 4. Noise removal (gentle on low-res images so thin table digits are not smudged)
+    if not quality["is_low_resolution"] and deskewed.shape[0] * deskewed.shape[1] <= 1_200_000:
+        denoised = cv2.fastNlMeansDenoising(deskewed, None, h=4, templateWindowSize=7, searchWindowSize=21)
     else:
-        denoised = cv2.bilateralFilter(deskewed, d=7, sigmaColor=50, sigmaSpace=50)
+        denoised = cv2.bilateralFilter(deskewed, d=5, sigmaColor=35, sigmaSpace=35)
 
     # 5. CLAHE contrast enhancement
     clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
@@ -276,6 +280,7 @@ def preprocess_medical_image(raw_bytes: bytes) -> Dict[str, Any]:
     )
 
     return {
+        "upscaled_sharp": upscaled_sharp,
         "enhanced_gray": enhanced,
         "thresholded": thresholded,
         "quality": quality,

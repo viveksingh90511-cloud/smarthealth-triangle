@@ -1,27 +1,18 @@
 import React from "react";
 import { Activity, Bot, CheckCircle2, Cpu, Lock, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
-import TiltCard3D from "../motion/TiltCard3D.jsx";
 
 export function HeroClinicalIllustration() {
   return (
     <div className="relative mx-auto w-full max-w-lg select-none" aria-hidden="true">
-      {/* 4D ambient aura */}
-      <div className="animate-orb-drift pointer-events-none absolute -top-10 -right-8 h-60 w-60 rounded-full bg-[#06B6D4]/25 blur-3xl" />
-      <div className="animate-orb-drift pointer-events-none absolute -bottom-10 -left-8 h-60 w-60 rounded-full bg-[#4F46E5]/30 blur-3xl" />
-
-      {/* Top-right floating 3D ML badge */}
-      <div className="animate-float-slow relative z-30 -mb-4 ml-auto mr-3 flex w-fit items-center gap-2 rounded-2xl border border-cyan-400/30 bg-[#0B1730]/90 px-3.5 py-2 text-xs text-white shadow-[0_14px_34px_-8px_rgba(6,182,212,0.45)] backdrop-blur-md">
-        <Cpu className="h-3.5 w-3.5 text-[#06B6D4]" />
+      {/* Top-right ML badge */}
+      <div className="relative z-30 -mb-4 ml-auto mr-3 flex w-fit items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-[#102A43] shadow-sm">
+        <Cpu className="h-3.5 w-3.5 text-[#2563EB]" />
         <span className="font-semibold">Calibrated ML ·</span>
-        <span className="font-[var(--font-mono)] font-bold text-teal-300">99.1% Top-3</span>
+        <span className="font-[var(--font-mono)] font-bold text-[#0D9488]">99.1% Top-3</span>
       </div>
 
-      {/* Main 3D Glass Clinical Telemetry Console */}
-      <TiltCard3D
-        intensity={7}
-        glow="cyan"
-        className="sht-glass-dark rounded-3xl p-5"
-      >
+      {/* Main Clinical Telemetry Console */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-md">
         <div className="relative z-20">
           {/* Top Window Header */}
           <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
@@ -87,7 +78,7 @@ export function HeroClinicalIllustration() {
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="animate-ecg-draw"
+                className="h-9 w-full"
               />
             </svg>
             <div className="mt-1 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center">
@@ -106,12 +97,11 @@ export function HeroClinicalIllustration() {
             </div>
           </div>
         </div>
-      </TiltCard3D>
+      </div>
 
-      {/* Floating Bottom-Left Specialist Pill */}
+      {/* Bottom-Left Specialist Pill */}
       <div
-        className="animate-float-slow relative z-30 -mt-4 ml-4 inline-flex items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-[0_16px_38px_-10px_rgba(6,13,30,0.35)] backdrop-blur-md sm:ml-6"
-        style={{ animationDelay: "-2s" }}
+        className="relative z-30 -mt-4 ml-4 inline-flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-md sm:ml-6"
       >
         <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-xs">
           <Stethoscope className="h-4 w-4" />

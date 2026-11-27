@@ -47,6 +47,68 @@ def normalize_symptom_token(raw: str) -> str:
     return cleaned
 
 
+# Common natural-language & Hindi/Hinglish clinical synonyms -> canonical 179-symptom vocabulary
+COMMON_SYNONYM_MAP: Dict[str, List[str]] = {
+    "body_pain": ["ache_all_over", "muscle_pain"],
+    "body_ache": ["ache_all_over", "muscle_pain"],
+    "badan_dard": ["ache_all_over", "muscle_pain"],
+    "bukhar": ["fever"],
+    "tez_bukhar": ["fever"],
+    "high_fever": ["fever"],
+    "mild_fever": ["fever"],
+    "khansi": ["cough"],
+    "sukhi_khansi": ["cough"],
+    "dry_cough": ["cough"],
+    "sar_dard": ["headache"],
+    "sir_dard": ["headache"],
+    "pet_dard": ["sharp_abdominal_pain"],
+    "stomach_ache": ["sharp_abdominal_pain"],
+    "stomach_pain": ["sharp_abdominal_pain"],
+    "gala_kharab": ["sore_throat"],
+    "seene_me_dard": ["sharp_chest_pain"],
+    "seene_mein_dard": ["sharp_chest_pain"],
+    "chest_discomfort": ["chest_tightness"],
+    "sans_phoolna": ["shortness_of_breath"],
+    "saans_phoolna": ["shortness_of_breath"],
+    "breathing_difficulty": ["shortness_of_breath"],
+    "chakkar": ["dizziness"],
+    "chakkar_aana": ["dizziness"],
+    "ulti": ["vomiting"],
+    "ji_machlana": ["nausea"],
+    "kabz": ["constipation"],
+    "loose_motion": ["diarrhea"],
+    "dast": ["diarrhea"],
+    "khujli": ["itching_of_skin"],
+    "jalan": ["heartburn"],
+    "acidity": ["heartburn"],
+    "acid_reflux": ["heartburn"],
+    "gas": ["abdominal_distention"],
+    "bloating": ["abdominal_distention"],
+    "tiredness": ["fatigue"],
+    "thakan": ["fatigue"],
+    "kamzori": ["weakness"],
+    "kamar_dard": ["low_back_pain"],
+    "back_ache": ["back_pain"],
+    "joint_ache": ["joint_pain"],
+    "jodon_me_dard": ["joint_pain"],
+    "cold": ["nasal_congestion", "coryza"],
+    "zukam": ["nasal_congestion", "coryza"],
+    "sardi": ["nasal_congestion", "coryza"],
+    "sneezing": ["sneezing"],
+    "chheenk": ["sneezing"],
+    "eye_redness": ["itchiness_of_eye"],
+    "blurred_vision": ["diminished_vision"],
+    "sleeplessness": ["insomnia"],
+    "neend_na_aana": ["insomnia"],
+    "lower_back_pain": ["low_back_pain"],
+    "itching": ["itching_of_skin"],
+    "rash": ["skin_rash"],
+    "chest_pain": ["sharp_chest_pain"],
+    "breathing_problem": ["shortness_of_breath"],
+    "migraine": ["headache"],
+}
+
+
 class ModelRegistry:
     def __init__(self) -> None:
         self.model: Optional[Any] = None
@@ -137,6 +199,10 @@ class ModelRegistry:
 
             if token in self.feature_index:
                 resolved_targets.append(token)
+            elif token in COMMON_SYNONYM_MAP:
+                for target in COMMON_SYNONYM_MAP[token]:
+                    if target in self.feature_index:
+                        resolved_targets.append(target)
             elif token in self.frontend_lexicon_to_canonical:
                 for target in self.frontend_lexicon_to_canonical[token]:
                     if target in self.feature_index:
@@ -307,7 +373,33 @@ class ModelRegistry:
                 alt_spec = pred["recommended_specialization"]
                 break
 
-        if insufficient_info or ood_detected:
+        # Specialization consensus across top-5: if >=2 symptoms matched and predictions
+        # favor a specific organ specialty, keep that specialist instead of defaulting to GP
+        # just because individual conditions within that specialty split probability.
+        spec_scores: Dict[str, float] = {}
+        for pred in predictions[:5]:
+            s = pred["recommended_specialization"]
+            spec_scores[s] = spec_scores.get(s, 0.0) + float(pred["score"])
+        non_gp_scores = {k: v for k, v in spec_scores.items() if k != "General Physician"}
+        best_non_gp = max(non_gp_scores.items(), key=lambda kv: kv[1]) if non_gp_scores else (top_spec, 0.0)
+        best_consensus_spec = max(spec_scores.items(), key=lambda kv: kv[1])[0] if spec_scores else top_spec
+        best_consensus_prob = spec_scores.get(best_consensus_spec, 0.0)
+
+        chosen_spec = best_non_gp[0] if best_non_gp[1] >= 0.35 else best_consensus_spec
+        chosen_prob = best_non_gp[1] if best_non_gp[1] >= 0.35 else best_consensus_prob
+
+        has_specialist_consensus = (
+            len(matched) >= min_matched
+            and not ood_detected
+            and (chosen_prob >= 0.38 or (top1_prob >= 0.25 and entropy_bits <= 3.0))
+        )
+
+        if has_specialist_consensus:
+            top_spec = chosen_spec
+            if insufficient_info and entropy_bits <= 3.2:
+                insufficient_info = False
+                insufficient_reason = None
+        elif insufficient_info or ood_detected:
             if top_spec != "General Physician":
                 alt_spec = top_spec
             top_spec = "General Physician"

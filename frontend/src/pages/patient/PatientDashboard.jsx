@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getDashboardSummary } from "../../api/appointmentsApi.js";
-import TiltCard3D from "../../components/motion/TiltCard3D.jsx";
 import { StatusBadge, UrgencyBadge } from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card.jsx";
@@ -123,14 +122,14 @@ export default function PatientDashboard() {
         <ErrorState title="Could not load dashboard" message={error} onRetry={loadDashboard} />
       ) : (
         <>
-          {/* Futuristic Personalized Hero + 3D Profile Card */}
+          {/* Personalized Clinical Hero + Patient Profile Card */}
           <div className="grid gap-5 lg:grid-cols-3">
-            <div className="relative overflow-hidden rounded-3xl border border-cyan-400/20 bg-[#060E21]/68 p-6 text-white shadow-[0_24px_60px_-14px_rgba(2,6,23,0.65)] backdrop-blur-xl lg:col-span-2">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0F172A] to-[#1E3A5F] p-6 text-white shadow-md lg:col-span-2">
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm">
-                    <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" />
-                    AI Symptom Assessment Ready · 3D Smart Hospital Care
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-cyan-200">
+                    <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+                    AI Symptom Assessment Ready · Smart Clinical Care
                   </span>
                   <h2 className="text-xl font-extrabold text-white sm:text-2xl">
                     Hello, {user?.name || "Patient"}
@@ -177,12 +176,8 @@ export default function PatientDashboard() {
               </div>
             </div>
 
-            <TiltCard3D
-              intensity={5}
-              glow="indigo"
-              className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/92 p-5 backdrop-blur-md shadow-[0_12px_30px_-12px_rgba(16,42,67,0.12)]"
-            >
-              <div className="relative z-20 flex h-full flex-col justify-between">
+            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex h-full flex-col justify-between">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
@@ -195,12 +190,12 @@ export default function PatientDashboard() {
                       {user?.email || "Verified Patient Account"}
                     </p>
                   </div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-sm">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] text-white shadow-xs">
                     <UserCheck className="h-5 w-5" />
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200/70 bg-[#F4F7FC] p-3 text-xs">
+                <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-[#F4F7FC] p-3 text-xs">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-[#64748B]">Reports</span>
                     <p className="font-bold text-[#102A43]">{stats.reportsCount ?? 0} uploaded</p>
@@ -222,7 +217,7 @@ export default function PatientDashboard() {
                   Manage Clinical Profile
                 </Button>
               </div>
-            </TiltCard3D>
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

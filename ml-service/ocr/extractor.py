@@ -105,7 +105,7 @@ def _group_word_boxes_into_lines(items: List[Dict[str, Any]]) -> List[Tuple[str,
             last_row = rows[-1]
             row_y = sum(r["y_center"] for r in last_row) / len(last_row)
             row_h = max(r["height"] for r in last_row)
-            tolerance = max(10.0, 0.55 * max(row_h, it["height"]))
+            tolerance = max(6.0, 0.45 * max(row_h, it["height"]))
             if abs(it["y_center"] - row_y) <= tolerance:
                 last_row.append(it)
                 placed = True
@@ -180,24 +180,57 @@ def _group_tesseract_data_into_lines(data: Dict[str, Any]) -> List[Tuple[str, fl
     return _group_word_boxes_into_lines(items)
 
 
-def _run_easyocr_on_preprocessed(preproc: Dict[str, Any], reader: Any) -> Tuple[List[Tuple[str, float]], Optional[float]]:
-    """Run EasyOCR on CLAHE-enhanced image with adaptive-threshold fallback when weak."""
-    raw_primary = reader.readtext(preproc["enhanced_gray"], detail=1, paragraph=False)
-    lines_primary = _group_easyocr_results_into_lines(raw_primary)
-    conf_primary = float(np.mean([c for _, c in lines_primary])) if lines_primary else 0.0
-    alnum_primary = sum(ch.isalnum() for txt, _ in lines_primary for ch in txt)
+EASYOCR_TABLE_KWARGS: Dict[str, Any] = {
+    "detail": 1,
+    "paragraph": False,
+    "min_size": 6,
+    "text_threshold": 0.55,
+    "low_text": 0.30,
+    "link_threshold": 0.30,
+    "mag_ratio": 1.5,
+    "width_ths": 0.35,
+    "contrast_ths": 0.05,
+}
 
-    if alnum_primary >= 15 and conf_primary >= 0.62 and len(lines_primary) >= 2:
+
+def _score_lines(lines: List[Tuple[str, float]]) -> Tuple[int, float, int]:
+    """Score extracted lines prioritizing parsed clinical tests, alphanumeric length, and confidence."""
+    if not lines:
+        return 0, 0.0, 0
+    raw_text = "\n".join(txt for txt, _ in lines)
+    parsed = parse_medical_report(raw_text)
+    parsed_tests = len(parsed.get("tests") or [])
+    mean_conf = float(np.mean([c for _, c in lines]))
+    alnum = sum(ch.isalnum() for txt, _ in lines for ch in txt)
+    score = (parsed_tests * 1000) + alnum + int(mean_conf * 100)
+    return score, mean_conf, parsed_tests
+
+
+def _run_easyocr_on_preprocessed(preproc: Dict[str, Any], reader: Any) -> Tuple[List[Tuple[str, float]], Optional[float]]:
+    """Run tuned EasyOCR across unsharp, CLAHE, and thresholded variants, selecting best lab extraction."""
+    primary_img = preproc.get("upscaled_sharp", preproc["enhanced_gray"])
+    raw_primary = reader.readtext(primary_img, **EASYOCR_TABLE_KWARGS)
+    lines_primary = _group_easyocr_results_into_lines(raw_primary)
+    score_primary, conf_primary, tests_primary = _score_lines(lines_primary)
+
+    if tests_primary >= 3 and conf_primary >= 0.62:
         return lines_primary, round(conf_primary, 4)
 
-    raw_thresh = reader.readtext(preproc["thresholded"], detail=1, paragraph=False)
-    lines_thresh = _group_easyocr_results_into_lines(raw_thresh)
-    conf_thresh = float(np.mean([c for _, c in lines_thresh])) if lines_thresh else 0.0
-    alnum_thresh = sum(ch.isalnum() for txt, _ in lines_thresh for ch in txt)
+    candidates: List[Tuple[List[Tuple[str, float]], float, int]] = [
+        (lines_primary, conf_primary, score_primary),
+    ]
 
-    if alnum_thresh > alnum_primary or (alnum_thresh == alnum_primary and conf_thresh > conf_primary):
-        return lines_thresh, round(conf_thresh, 4) if lines_thresh else 0.0
-    return lines_primary, round(conf_primary, 4) if lines_primary else 0.0
+    for key in ("enhanced_gray", "thresholded"):
+        img = preproc.get(key)
+        if img is None:
+            continue
+        raw_cand = reader.readtext(img, **EASYOCR_TABLE_KWARGS)
+        lines_cand = _group_easyocr_results_into_lines(raw_cand)
+        score_cand, conf_cand, _ = _score_lines(lines_cand)
+        candidates.append((lines_cand, conf_cand, score_cand))
+
+    best_lines, best_conf, _ = max(candidates, key=lambda item: item[2])
+    return best_lines, round(best_conf, 4) if best_lines else 0.0
 
 
 def _run_tesseract_on_preprocessed(preproc: Dict[str, Any]) -> Tuple[List[Tuple[str, float]], Optional[float]]:

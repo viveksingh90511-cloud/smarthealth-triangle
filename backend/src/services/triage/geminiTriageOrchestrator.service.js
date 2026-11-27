@@ -338,8 +338,18 @@ export async function processConversationalChatTurn({
       mlUsed = true;
       mergedMem.readyForMl = true;
       mergedMem.mlInvoked = true;
+      const nluSpec =
+        structured.specialist_recommendation &&
+          structured.specialist_recommendation !== "General Physician"
+          ? structured.specialist_recommendation
+          : null;
       mergedMem.specialistRecommendation =
-        structured.specialist_recommendation || decisionPayload.recommendedSpecialization;
+        (decisionPayload.recommendedSpecialization &&
+          decisionPayload.recommendedSpecialization !== "General Physician"
+          ? decisionPayload.recommendedSpecialization
+          : nluSpec) ||
+        decisionPayload.recommendedSpecialization ||
+        "General Physician";
       mergedMem.urgency = conservativeUrgency;
 
       structured.specialist_recommendation = mergedMem.specialistRecommendation;
@@ -361,11 +371,11 @@ export async function processConversationalChatTurn({
           expRes?.ok && expRes.response
             ? expRes.response
             : `${structured.response} ${buildMlFallbackExplanation(
-                mergedMem.detectedLanguage,
-                decisionPayload.mlPredictions,
-                { recommendedSpecialization: mergedMem.specialistRecommendation },
-                decisionPayload.finalUrgency
-              )}`.trim();
+              mergedMem.detectedLanguage,
+              decisionPayload.mlPredictions,
+              { recommendedSpecialization: mergedMem.specialistRecommendation },
+              decisionPayload.finalUrgency
+            )}`.trim();
       }
     }
   } else {
