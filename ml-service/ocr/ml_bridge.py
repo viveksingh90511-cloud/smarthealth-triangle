@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.services.model_registry import model_registry
+from ocr.lab_ml_model import predict_lab_abnormality_profile
 from ocr.parser import parse_number_token
 
 # Standardized numerical medical features produced from verified OCR lab values
@@ -248,6 +249,8 @@ def integrate_verified_ocr_with_ml(
             "confidence_source": "BernoulliNB_alpha0.1 calibrated symptom posterior (strictly separate from EasyOCR score)",
         }
 
+    lab_abnormality_ml = predict_lab_abnormality_profile(tests)
+
     return {
         "verified_gate_passed": True,
         "block_reason": None,
@@ -255,6 +258,7 @@ def integrate_verified_ocr_with_ml(
         "ml_model_invoked": ml_invoked,
         "ml_model_not_invoked_reason": ml_reason,
         "ml_predictions": ml_predictions,
+        "lab_abnormality_ml": lab_abnormality_ml,
         "ocr_confidence_summary": ocr_conf_summary,
         "ml_confidence_summary": ml_conf_summary,
         "confidence_separation_note": (

@@ -24,7 +24,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from ocr.analyzer import analyze_medical_parameters
+from ocr.medical_nlp import enrich_parsed_report
 from ocr.parser import parse_medical_report
+from ocr.validation_service import validate_extracted_report
 from ocr.preprocessing import (
     PYMUPDF_AVAILABLE,
     extract_pdf_pages,
@@ -367,10 +369,12 @@ def extract_medical_document(file_bytes: bytes, filename: str, content_type: str
         raw_text,
         line_confidences=[(txt, float(c)) for txt, c in all_lines_with_conf if c is not None] or None,
     )
+    parsed = enrich_parsed_report(parsed, raw_text)
+    verification = validate_extracted_report(parsed["tests"], ocr_confidence=avg_conf)
     analysis = analyze_medical_parameters(parsed["tests"])
 
     combined_warnings: List[str] = []
-    for w in [*warnings, *parsed["warnings"]]:
+    for w in [*warnings, *parsed["warnings"], *verification["warnings"]]:
         if w and w not in combined_warnings:
             combined_warnings.append(w)
 

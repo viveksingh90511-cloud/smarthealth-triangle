@@ -1,0 +1,382 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Official IEEE-compatible packages (without geometry, caption, subcaption, or titlesec)
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Smart Health Triage: A Safety-First, Calibration-Aware Multilingual Pre-Consultation and Verified Medical Report Intelligence System}
+
+\author{
+\IEEEauthorblockN{[Student Author Name]}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+[Institution / University Name]\\
+[City, Country]\\
+{}[author.email@institution.edu]}
+\and
+\IEEEauthorblockN{[Faculty Supervisor Name]}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+[Institution / University Name]\\
+[City, Country]\\
+{}[supervisor.email@institution.edu]}
+}
+
+\maketitle
+
+\begin{abstract}
+Patient-facing digital symptom checkers are increasingly deployed to alleviate primary-care workforce shortages, yet independent clinical audits document persistent deficiencies in diagnostic ranking, emergency disposition safety, probability transparency, and healthcare service utilisation. Concurrently, many academic symptom-prediction studies suffer from severe dataset duplication and train-to-test leakage while neglecting bilingual free-text intake and laboratory report verification. This paper presents \textbf{Smart Health Triage}, a modular full-stack pre-consultation decision-support prototype uniting a React, Node.js, and MongoDB web platform with a Python FastAPI machine learning (ML) and optical character recognition (OCR) microservice. The architecture enforces three core safety invariants: (i) an independent deterministic emergency red-flag engine supporting English, Hindi, and Hinglish with clause-level negation executing at Stage~0 prior to large language model (LLM) or statistical inference; (ii) a leak-free, calibration-aware symptom classifier trained across 56,762 deduplicated records spanning 60 diseases, 179 canonical symptoms, and 12 medical specializations under \texttt{StratifiedGroupKFold} vector-disjoint splitting; and (iii) a patient-verified medical laboratory OCR pipeline (PyMuPDF, OpenCV, and EasyOCR) that prohibits fabricating missing reference ranges and separates OCR legibility confidence from ML posterior confidence. Across nine benchmarked classifiers on an untouched locked test set ($n = 8,109$), calibrated Bernoulli Naive Bayes ($\alpha = 0.1$) achieved the top composite clinical selection score, attaining 91.42\% Top-1 disease accuracy (95.16\% on unambiguous vectors), 91.55\% Macro-F1, 99.10\% Top-3 accuracy, 98.03\% medical specialization Top-1 accuracy, an Expected Calibration Error (ECE) of 0.0075, and a $15.7\times$ Shannon entropy separation between correct (0.0892 bits) and misclassified (1.3989 bits) predictions. A forensic audit of the widely used 4,920-row open symptom benchmark further exposes 93.82\% exact duplication and 97.62\% test leakage, while zero-shot cross-source testing characterizes covariate shift. Clinical boundaries and a prospective vignette validation plan are presented transparently to situate the platform as an educational pre-consultation research prototype.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clinical decision support systems, conversational triage, medical OCR, Bernoulli Naive Bayes, probability calibration, out-of-distribution detection, data leakage audit, multilingual healthcare AI.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Escalating global shortages in clinical staffing---projected by the World Health Organization to expand from 7.2~million clinicians in 2013 to 12.9~million by 2035---have strained primary-care access and contributed to clinically avoidable emergency department visits~\cite{ceney2021,coster2017,ocathain2020}. In response, web and mobile Computerised Diagnostic Decision Support (CDDS) tools, commonly termed online symptom checkers, have proliferated to offer rapid pre-consultation guidance by identifying potentially life-threatening presentations early while reassuring individuals whose minor complaints can be safely self-managed~\cite{ceney2021,semigran2015}.
+
+Despite rapid commercial adoption, independent clinical-vignette audits expose troubling safety and reliability gaps. Semigran \textit{et al.}~\cite{semigran2015} evaluated 23 public English symptom checkers across 45 standardised patient vignettes and reported only 34\% Top-1 diagnostic accuracy and 57\% appropriate triage advice, with self-care cases accurately advised in merely 33\% of evaluations. Six years later, Ceney \textit{et al.}~\cite{ceney2021} audited 12 UK-accessible symptom checkers against National Institute for Health and Care Excellence (NICE) guidelines across 50 clinical vignettes and found stagnant aggregate performance: 37.7\% Top-1 diagnostic accuracy, 57.7\% exact triage accuracy, 51.0\% excess healthcare resource recommendations, and an alarming reduction in disposition safety as clinical urgency increased (71.8\% safe emergent disposition versus 100.0\% for self-care). Fraser \textit{et al.}~\cite{fraser2018} accordingly cautioned that opaque, inadequately audited symptom checkers risk delaying emergency treatment while exacerbating primary-care congestion.
+
+Parallel methodological weaknesses undermine academic ML symptom-prediction prototypes. Numerous published studies report near-100\% accuracy on small open symptom tables using naive random splits without auditing exact duplicate rows or feature-vector overlap between training and testing sets. To address these deficiencies in an auditable engineering prototype, this work designs, implements, and empirically evaluates \textbf{Smart Health Triage}, a full-stack MERN (MongoDB, Express, React, Node.js) and Python FastAPI pre-consultation decision-support platform. The paper examines: (1) how duplicate-row leakage invalidates open symptom benchmarks and how vector-disjoint splitting with calibration-aware selection prevents overfitting; (2) how decoupling deterministic multilingual red-flag rules from LLM natural language understanding (NLU) and calibrated ML enforces conservative urgency safety; (3) how Shannon entropy, closed-form Bernoulli log-odds attributions, and joint log-likelihood out-of-distribution (OOD) guardrails enable transparent 12-specialty routing; and (4) how human-in-the-loop medical OCR prevents silent fabrication of laboratory values and reference intervals.
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related literature. Section~\ref{sec:gap} identifies the research gap, problem statement, and objectives. Section~\ref{sec:arch} presents the three-tier system architecture, and Section~\ref{sec:method} formulates the proposed mathematical methodology. Section~\ref{sec:impl} details full-stack implementation controls. Section~\ref{sec:exp} describes the datasets and leakage audit, Section~\ref{sec:results} evaluates experimental results and discusses findings, Section~\ref{sec:limits} examines limitations and future scope, and Section~\ref{sec:conclusion} concludes the paper.
+
+\section{Literature Review}
+\label{sec:related}
+
+\subsection{Empirical Vignette Audits of Online Symptom Checkers}
+Semigran \textit{et al.}~\cite{semigran2015} established the foundational multi-condition benchmark by running 45 standardised clinical vignettes (15 emergent, 15 non-emergent, and 15 self-care) across 23 free symptom checkers. Their audit documented substantial inter-system variability (5\%--50\% Top-1 diagnosis; 33\%--78\% triage accuracy), systematic risk aversion (four tools never recommended self-care), and higher triage accuracy among tools anchored in Schmitt or Thompson nurse telephone triage protocols (72\% versus 55\%, $p = 0.01$). Subsequent systematic and scoping reviews by Chambers \textit{et al.}~\cite{chambers2019} and Aboueid \textit{et al.}~\cite{aboueid2019} confirmed persistent deficits in diagnostic sensitivity, safety consistency, and clinical validation.
+
+Gilbert \textit{et al.}~\cite{gilbert2020} compared eight digital symptom-assessment apps directly against human general practitioners on clinical vignettes, and Baker \textit{et al.}~\cite{baker2020} compared Bayesian diagnostic engines with human physicians, both reporting marked heterogeneity across presentations. Extending the Semigran vignette corpus to 50 NICE-adjudicated vignettes across 12 tools, Ceney \textit{et al.}~\cite{ceney2021} demonstrated a strong correlation between question count and Top-1 diagnostic accuracy ($R^2 = 0.7126$) alongside weak correlation with triage accuracy ($R^2 = 0.1344$), while showing that 51.0\% of evaluations drove unnecessary healthcare utilisation---with 80.8\% of over-triaged self-care vignettes routed to primary care. Meanwhile, cross-sectional survey evidence by Meyer \textit{et al.}~\cite{meyer2020} shows over 80\% patient perceived usefulness, underscoring the urgent need for external evaluation and transparent safety guardrails~\cite{fraser2018}.
+
+\subsection{Machine Learning and Uncertainty in Triage Decision Support}
+Machine learning techniques applied to clinical triage and chronic-condition screening include Bayesian belief networks~\cite{sadeghi2006}, gradient-boosted and tree ensembles for chronic obstructive pulmonary disease triage~\cite{swaminathan2017}, and predictive chronic-disease classifiers~\cite{battineni2020}. Clinical error literature~\cite{graber2013} highlights inherent diagnostic ambiguity when early symptoms overlap across differential diagnoses. However, many academic symptom classifiers optimize solely for uncalibrated Top-1 accuracy without evaluating Top-$K$ differential recall, Expected Calibration Error (ECE), Shannon entropy uncertainty, or OOD abstention---and fail to audit benchmark corpora for verbatim row duplication.
+
+\subsection{Conversational Intake and Medical Report Verification}
+Commercial tools audited in~\cite{ceney2021,semigran2015} predominantly utilized English menu-driven forms and excluded patient laboratory reports; notably, Ceney \textit{et al.}~\cite{ceney2021} removed clinical test references from vignettes to match lay symptom-checker inputs. Although modern LLMs support flexible natural-language conversations across regional languages such as Hindi and Hinglish, unconstrained generative text poses hallucination risks in acute clinical contexts. Similarly, naive OCR applied to smartphone photographs of laboratory reports often corrupts decimal figures or substitutes unprinted reference ranges. Smart Health Triage bridges these gaps by combining deterministic Stage-0 safety rules, schema-validated multilingual NLU, leak-free calibrated ML with OOD screening, and patient-verified OCR lab analysis.
+
+\section{Research Gap and Problem Statement}
+\label{sec:gap}
+
+\subsection{Evidence-Backed Research Gap}
+Cross-study synthesis of Semigran \textit{et al.}~\cite{semigran2015} and Ceney \textit{et al.}~\cite{ceney2021} reveals four unresolved research gaps over five years of commercial symptom-checker evolution:
+\begin{enumerate}
+    \item \textbf{Stagnant Diagnostic and Triage Accuracy with Unsafe Emergent Tail:} Aggregate Top-1 diagnostic accuracy shifted modestly from 34\%~\cite{semigran2015} to 37.7\%~\cite{ceney2021}, while exact triage disposition remained virtually unchanged (57\% versus 57.7\%) and emergent disposition safety dropped to 71.8\%~\cite{ceney2021}.
+    \item \textbf{Costly Over-Triage on Self-Care Presentations:} Both audits exposed persistent risk aversion, with 67\% of self-care cases over-triaged in~\cite{semigran2015} and 51.0\% of all traversals triggering excess resource utilisation in~\cite{ceney2021} (80.8\% of over-triaged self-care directed to primary care).
+    \item \textbf{Opacity, Lack of Calibration, and Benchmark Leakage:} Commercial black-box tools omit probability calibration and OOD abstention, while academic symptom classifiers frequently train on heavily duplicated open tables without vector-disjoint validation.
+    \item \textbf{Linguistic and Laboratory Modality Isolation:} Evaluated tools relied on English-only inputs without bilingual code-switched NLU (e.g., Hindi/Hinglish), human-verified medical report OCR, or database-locked specialist booking.
+\end{enumerate}
+
+\subsection{Problem Statement and Research Objectives}
+The overarching problem addressed is how to engineer a transparent, safety-prioritized pre-consultation architecture that decouples acute emergency triage from probabilistic AI, prevents benchmark leakage and overconfident predictions, and integrates multilingual intake with verified laboratory reporting. The concrete research objectives are: (1) audit open symptom datasets for duplication leakage and build a vector-disjoint multi-specialty benchmark with calibrated uncertainty and OOD screening; (2) enforce Stage-0 deterministic multilingual emergency rules with clause-level negation and monotonic urgency escalation; (3) map uncertain differential outputs across 12 medical specializations with safe General Physician fallback; (4) build a non-fabricating PDF/image OCR and verification pipeline separating OCR confidence from ML confidence; and (5) integrate all services inside an RBAC-secured MERN and FastAPI system.
+
+\section{System Architecture}
+\label{sec:arch}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_system_architecture.png}
+\caption{Three-tier system architecture of Smart Health Triage separating the responsive React presentation layer, the Express security and deterministic Stage-0 safety gateway, MongoDB 12-collection persistence, server-side Gemini NLU, and the stateless Python FastAPI ML/OCR microservice.}
+\label{fig:arch}
+\end{figure*}
+
+As illustrated in Fig.~\ref{fig:arch}, Smart Health Triage enforces strict separation of concerns across three tiers:
+
+\begin{enumerate}
+    \item \textbf{Responsive Presentation Tier (\texttt{frontend/}):} Built with React~18.3.1, Vite~6.0.7, Tailwind CSS~4.0, and Bootstrap~5.3.9 grid/utility primitives, exposing six public/auth routes and 26 role-gated views across Patient (13 routes), Doctor (7 routes), and Admin (6 routes) portals. A centralized Axios interceptor (\texttt{client.js}) retains short-lived JWT access tokens strictly in JavaScript memory---eliminating browser storage XSS exposure---and executes single-flight cookie-based refresh on HTTP~401 responses.
+    \item \textbf{Application Gateway, Safety, and Persistence Tier (\texttt{backend/}):} Implemented in Node.js and Express~4.21.2 with Helmet HTTP security headers, strict CORS, route rate limiters (\texttt{express-rate-limit}), Multer memory-buffered upload validation (5~MB maximum), and Mongoose~8.9.5 persistence across 12 MongoDB collections. All Gemini API keys remain isolated server-side. Every incoming triage message traverses the independent Stage-0 Emergency Safety Engine prior to reaching the Conversational Orchestrator or Decision Engine.
+    \item \textbf{ML and OCR Intelligence Microservice (\texttt{ml-service/}):} A stateless Python~3.14 FastAPI service exposing versioned endpoints (\texttt{/predict}, \texttt{/explain}, \texttt{/model-info}, \texttt{/metrics}, \texttt{/ocr/extract}, \texttt{/api/ocr/analyze}, and \texttt{/api/ocr/confirm}). At startup, \texttt{ModelRegistry} loads the serialized champion classifier (\texttt{triage\_classifier.joblib}) and OOD thresholds; the \texttt{ocr/} subsystem integrates PyMuPDF, OpenCV, EasyOCR, medical NLP normalization, plausibility validation, and an auxiliary lab-abnormality review classifier (\texttt{lab\_abnormality\_model.joblib}).
+\end{enumerate}
+
+\section{Proposed Methodology}
+\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_methodology_flowchart.png}
+\caption{Proposed safety-first pre-consultation methodology illustrating Stage-0 deterministic red-flag interception, multilingual schema-validated NLU with deterministic fallback, canonical vectorization, calibrated \texttt{BernoulliNB} inference with OOD guardrails, specialty consensus, and monotonic urgency escalation.}
+\label{fig:method}
+\end{figure*}
+
+Fig.~\ref{fig:method} summarizes the end-to-end pre-consultation methodology, comprising five formal subsystems.
+
+\subsection{Independent Deterministic Emergency Safety Engine (Stage~0)}
+Unlike black-box symptom checkers audited in~\cite{ceney2021,semigran2015}, Smart Health Triage decouples emergency red-flag screening from all probabilistic and generative components. Given a raw patient message $u$, \texttt{normalizeSafetyText} performs Unicode-safe lowercasing, transliterates Devanagari numerals to ASCII digits, and segments $u$ via \texttt{splitClauses} along punctuation and multilingual contrastive/conjunctive tokens (\textit{but, and, without, lekin, magar, aur}). Across seven deterministic rules $r \in \mathcal{R}$ (\texttt{R-BREATH-01} severe dyspnea, \texttt{R-CHEST-01} cardiac-featured chest pain, \texttt{R-STROKE-01} stroke signs, \texttt{R-BLEED-01} uncontrolled bleeding, \texttt{R-LOC-01} syncope/seizure, \texttt{R-ANAPH-01} airway anaphylaxis, and \texttt{R-SUICIDE-01} self-harm, spanning English, Romanized Hinglish, and Hindi Devanagari), clause-level negation removes matched phrase $p$ from clause $c_i$ and inspects the remaining clause tokens against a 25-token multilingual negation lexicon $\mathcal{N}$ (\textit{no, not, without, nahi, nhi, mat}, and Devanagari equivalents):
+\begin{multline}
+\mathrm{Trigger}(r, u, S) = \mathbb{I}\Big[\exists\, c_i \in \mathrm{Clauses}(u),\, p \in \mathcal{P}_r : (p \subseteq c_i) \\
+\land \big(\neg\,\mathrm{Negated}(c_i \setminus p) \lor r = \text{R-SUICIDE-01}\big)\Big] \\
+\lor \mathrm{ContextCheck}(r, S)
+\label{eq:safety}
+\end{multline}
+where $S$ denotes accumulated confirmed symptoms across prior turns (enabling \texttt{R-CHEST-01} to escalate cross-turn combinations such as \texttt{chest\_pain} with subsequent \texttt{sweating} or \texttt{shortness\_of\_breath}). As a conservative safeguard, \texttt{R-SUICIDE-01} disables negation suppression and directs users immediately to emergency number 112 and Tele-MANAS helpline 14416.
+
+\subsection{Monotonic Conservative Urgency Escalation}
+To ensure stochastic LLM text cannot downgrade acute clinical risk, \texttt{decisionEngine.service.js} enforces a totally ordered urgency lattice:
+\begin{equation}
+\mathrm{SELF\_CARE}(1) < \mathrm{ROUTINE}(2) < \mathrm{URGENT}(3) < \mathrm{EMERGENCY}(4).
+\end{equation}
+Final triage urgency $U_{\mathrm{final}}$ is resolved monotonically via:
+\begin{equation}
+U_{\mathrm{final}} =
+\begin{cases}
+\mathrm{EMERGENCY}, & \text{if } \bigvee_{r \in \mathcal{R}} \mathrm{Trigger}(r, u, S) = 1, \\
+\max\!\left(U_{\mathrm{heuristic}}(S, \mathrm{sev}, H_{\mathrm{med}}),\, U_{\mathrm{LLM}}\right), & \text{otherwise},
+\end{cases}
+\label{eq:urgency}
+\end{equation}
+where $U_{\mathrm{heuristic}}$ escalates to \texttt{URGENT} if severity $\ge 7/10$, \texttt{shortness\_of\_breath} or \texttt{sharp\_chest\_pain} is confirmed, or chronic comorbidities (\texttt{heart\_disease}, \texttt{asthma}, \texttt{copd}, \texttt{pregnancy}) co-occur with severity $\ge 5/10$, and permits \texttt{SELF\_CARE} only when severity $\le 3/10$, $|S| \le 2$, and cardiac history is absent.
+
+\subsection{Calibrated Symptom Classification, Uncertainty, and OOD Detection}
+Patient symptom phrases are canonicalized via exact lookup, bilingual synonyms (\texttt{COMMON\_SYNONYM\_MAP}, mapping Hinglish terms such as \textit{bukhar} to \texttt{fever} and \textit{saans\_phoolna} to \texttt{shortness\_of\_breath}), and historical bridges into a binary feature vector $\mathbf{x} \in \{0, 1\}^{179}$. Because symptom-condition profiles depend on both symptom \textit{presence} ($x_j = 1$) and \textit{absence} ($x_j = 0$), Bernoulli Naive Bayes with Laplace smoothing parameter $\alpha$ models each class $c \in \{1, \dots, 60\}$ as:
+\begin{equation}
+P(\mathbf{x} \mid y = c) = \prod_{j=1}^{179} \theta_{c,j}^{x_j} \left(1 - \theta_{c,j}\right)^{1 - x_j}, \quad
+\theta_{c,j} = \frac{N_{c,j} + \alpha}{N_c + 2\alpha}.
+\label{eq:bnb}
+\end{equation}
+
+Candidate pipelines and hyperparameters are ranked on the validation split using a composite clinical selection objective combining class-balanced F1, differential Top-3 recall, multi-class log-loss, and 10-bin Expected Calibration Error (ECE):
+\begin{equation}
+J_{\mathrm{sel}} = \mathrm{Macro\text{-}F1}_{\mathrm{val}} + 0.30\,\mathrm{Top3Acc}_{\mathrm{val}} - 0.05\,\mathrm{LogLoss}_{\mathrm{val}} - 0.10\,\mathrm{ECE}_{\mathrm{val}},
+\label{eq:jsel}
+\end{equation}
+\begin{equation}
+\mathrm{ECE} = \sum_{m=1}^{10} \frac{|B_m|}{N} \left|\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\right|.
+\label{eq:ece}
+\end{equation}
+
+For runtime uncertainty quantification, the microservice computes Shannon entropy $H(\mathbf{p})$ (in bits) and Top-1/Top-2 probability margin $\Delta_{1,2}$:
+\begin{equation}
+H(\mathbf{p}) = -\sum_{c=1}^{60} p_c \log_2 \max(p_c, 10^{-12}), \quad \Delta_{1,2} = p_{(1)} - p_{(2)},
+\label{eq:entropy}
+\end{equation}
+categorizing outputs as \texttt{HIGH} ($p_{(1)} \ge 0.75 \land H < 1.2$), \texttt{MODERATE} ($p_{(1)} \ge 0.40 \land H < 2.5$), or \texttt{LOW}. Furthermore, exact closed-form additive log-odds contrast for every present symptom $j$ relative to the 60-disease mean profile provides fast, transparent local attribution (explicitly labelled associational, non-causal):
+\begin{equation}
+\phi_j(c) = \left[\log \theta_{c,j} - \log(1 - \theta_{c,j})\right] - \frac{1}{60}\sum_{k=1}^{60}\left[\log \theta_{k,j} - \log(1 - \theta_{k,j})\right].
+\label{eq:logodds}
+\end{equation}
+
+Finally, an OOD detector evaluates marginal joint log-likelihood:
+\begin{equation}
+\ell(\mathbf{x}) = \log \sum_{c=1}^{60} \exp\!\left(\log P(y=c) + \log P(\mathbf{x} \mid y=c)\right),
+\label{eq:ood}
+\end{equation}
+flagging OOD whenever zero symptoms match, $>50\%$ of submitted tokens are unmatched, $|\text{matched}| > 14$ (exceeding the training cohort maximum of 12), or $\ell(\mathbf{x}) < \tau_{0.01} = -12.4402$ (1st percentile of training joint log-likelihood).
+
+\subsection{Top-5 Specialty Consensus Routing}
+When multiple clinically similar diseases within the same medical specialty divide Top-1 probability, \texttt{model\_registry.py} aggregates probability mass across the Top-5 candidates per specialization $s$:
+\begin{equation}
+W(s) = \sum_{r=1}^{5} p_{(r)}\,\mathbb{I}\!\left[\mathrm{Spec}(c_{(r)}) = s\right].
+\label{eq:spec}
+\end{equation}
+If $|\text{matched}| \ge 2$, OOD is false, and a non-General-Physician specialization reaches $W(s) \ge 0.35$ (with consensus $\ge 0.38$, or $p_{(1)} \ge 0.25 \land H \le 3.0$), that specialist is recommended. Under partial matches, high entropy, or ML unavailability, \texttt{specialistMapper.service.js} applies deterministic organ-system symptom-cluster rules before defaulting to \texttt{General Physician} for truly undifferentiated presentations.
+
+\subsection{Non-Fabricating Medical Report OCR and Verification Gate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig3_ocr_verification_pipeline.png}
+\caption{Six-stage verified medical report OCR pipeline showing magic-byte inspection, PyMuPDF digital/scanned routing, OpenCV quality enhancement, 3-pass lab-scored EasyOCR, non-fabricating parser validation, and mandatory patient confirmation prior to lab-abnormality ML bridging.}
+\label{fig:ocr}
+\end{figure*}
+
+As shown in Fig.~\ref{fig:ocr}, uploaded PDF, PNG, and JPEG reports ($\le 5$~MB) undergo six strictly ordered stages in \texttt{ml-service/ocr/}:
+\begin{enumerate}
+    \item \textbf{Magic-Byte Validation:} Verifies binary headers (\texttt{\%PDF-}, PNG, JPEG) against declared MIME/extensions.
+    \item \textbf{Digital-versus-Scanned PDF Routing:} PyMuPDF extracts native text directly on digital PDFs; scanned or image-only pages are rasterized at high DPI for visual OCR.
+    \item \textbf{OpenCV Quality Assessment and Preprocessing:} Computes Laplacian blur variance ($\sigma_{\mathrm{Lap}}^2 < 65$), grayscale contrast ($\sigma_{\mathrm{gray}} < 22$), mean brightness, and pixel resolution ($< 400$~px), then applies Hough-line geometric deskewing, LANCZOS4 upscaling (up to $6.0\times$), unsharp masking, CLAHE contrast enhancement, and adaptive thresholding.
+    \item \textbf{3-Pass Lab-Scored OCR Extraction:} Tuned EasyOCR runs across unsharp, CLAHE, and thresholded variants (with optional Tesseract \texttt{--oem 3 --psm 6} fallback), grouping word boxes into reading lines using vertical tolerance $\max(6.0, 0.45\max(h_{\mathrm{row}}, h_{\mathrm{word}}))$ and selecting the variant maximizing:
+    \begin{equation}
+    S_{\mathrm{OCR}} = 1000 \cdot N_{\mathrm{parsed\_tests}} + N_{\mathrm{alnum}} + \lfloor 100 \cdot \bar{c}_{\mathrm{OCR}} \rfloor.
+    \label{eq:socr}
+    \end{equation}
+    \item \textbf{Non-Fabricating Parsing, Medical NLP, and Validation:} \texttt{parser.py}, \texttt{medical\_nlp.py}, and \texttt{validation\_service.py} normalize tests across CBC, LFT, KFT, Lipid Profile, Thyroid, Blood Sugar, Vitamins~B12/D, Calcium, Iron, and Ferritin, extract patient age/gender metadata, flag absent intervals as \texttt{needs\_reference\_range} (strictly prohibiting fabricated ranges), and raise warnings on OCR confidence $< 0.75$, implausible bounds, or duplicate test conflicts.
+    \item \textbf{Mandatory Patient Verification Gate and Confidence Separation:} \texttt{ml\_bridge.py} blocks unverified OCR rows from entering ML inference. Once confirmed via \texttt{POST /api/ocr/confirm}, \texttt{computeCorrectionDiff} logs every user edit, units are standardized, OCR confidence is reported separately from ML posterior confidence, and \texttt{lab\_abnormality\_model.joblib} classifies non-diagnostic review tier (\texttt{normal\_profile}, \texttt{mild\_single\_abnormality}, \texttt{multi\_marker\_abnormality}, or \texttt{priority\_clinical\_review}).
+\end{enumerate}
+
+\section{Implementation Details}
+\label{sec:impl}
+
+\subsection{Security, Authentication, and Access Control}
+Authentication (\texttt{auth.controller.js}, \texttt{token.service.js}, \texttt{auth.middleware.js}) hashes passwords with \texttt{bcryptjs}, equalizes login timing on nonexistent emails via a precomputed dummy hash comparison, enforces 15-minute lockouts after five failed attempts, stores short-lived Bearer JWTs solely in frontend memory, persists SHA-256 digests of HTTP-only refresh cookies in \texttt{RefreshToken}, and revokes entire token families upon replay detection (\texttt{REFRESH\_TOKEN\_REUSED}). Server-side \texttt{requireAuth} and \texttt{requireRoles} middleware isolate \texttt{PATIENT}, \texttt{DOCTOR}, and \texttt{ADMIN} routes and block public \texttt{ADMIN} registration.
+
+\subsection{Database Architecture and Conflict-Locked Booking}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig4_database_er_diagram.png}
+\caption{Twelve-collection MongoDB/Mongoose entity-relationship schema covering identity/refresh rotation, role profiles, multi-turn triage state and outcomes, verified medical documents, and partial-unique conflict-locked appointments.}
+\label{fig:er}
+\end{figure*}
+
+Twelve Mongoose collections manage persistent state (Fig.~\ref{fig:er}): \texttt{User}, \texttt{RefreshToken}, \texttt{PatientProfile}, \texttt{Specialization}, \texttt{DoctorProfile}, \texttt{DoctorAvailability}, \texttt{TriageSession}, \texttt{ConversationMessage}, \texttt{TriageResult}, \texttt{Appointment}, \texttt{ConsultationNote}, and \texttt{MedicalDocument}. Database-level double-booking protection is enforced by a partial unique compound index on \texttt{Appointment(\{doctorId: 1, slotStart: 1\})} filtered to active \texttt{BOOKED} and \texttt{CONFIRMED} states.
+
+\subsection{Conversational AI, Responsive UI, and Automated Verification}
+Server-side Gemini integration (\texttt{geminiService.js} via \texttt{@google/genai}, default \texttt{gemini-2.5-flash}, temperature~0.2, JSON MIME mode) enforces 12~s request timeouts, exponential-backoff retries on transient 429/5xx failures, strict JSON schema validation (\texttt{validateGeminiTriageResponse}), and automatic fallback to \texttt{naturalLanguageFallback.service.js} when offline or unconfigured. Frontend responsive styling enforces \texttt{viewport-fit=cover}, \texttt{100dvh}, safe-area insets, 16~px mobile form fields (preventing iOS Safari auto-zoom), 44--48~px tap targets, \texttt{overflow-x: clip}, and progressive root scaling for 4K displays. Automated test suites currently pass 40/40 frontend Vitest tests (9 files) and 15/15 FastAPI ML/OCR Pytest tests (2 files), complemented by 7 backend Node test suites.
+
+\section{Experimental Setup and Dataset}
+\label{sec:exp}
+
+\subsection{Forensic Audit of the Historical Benchmark (4,920 Rows)}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_dataset_leakage_audit.png}
+\caption{Programmatic audit comparing exact row duplication and train-to-test leakage in the historical 4,920-row dataset (93.82\% duplicates, 97.62\% test leakage) against the deduplicated 56,762-record primary cohort.}
+\label{fig:leakage}
+\end{figure}
+
+Direct programmatic inspection (\texttt{preprocess.py}, Fig.~\ref{fig:leakage}) of the widely circulated open-source \textit{Disease-Prediction-from-Symptoms} dataset (\texttt{training\_data.csv}: $4,920 \times 134$; \texttt{test\_data.csv}: $42 \times 133$) exposed fatal methodological defects: a trailing empty \texttt{Unnamed: 133} column (100\% NaN), an all-zero duplicate \texttt{fluid\_overload} feature leaving 131 active symptoms across 41 diseases, \textbf{93.82\% exact row duplication} (4,616 of 4,920 rows duplicated, leaving only 304 unique leave-one-symptom-out templates), and \textbf{97.62\% train-to-test leakage} (41 of 42 official test rows identical to training rows). Under a naive 80/20 random split on the 4,920 rows, 984 of 984 test rows (100.0\%) appear verbatim in training, inflating accuracy and Macro-F1 to an illusory 1.0000.
+
+\subsection{Primary Approved Corpus and Vector-Disjoint Split}
+To eliminate leakage while ensuring balanced coverage across all 12 specializations in Smart Health Triage, we curated the MIT-licensed \textbf{Disease-Symptom-Extensive-Clean (2023)} corpus (246,945 raw rows, 377 binary symptoms, 773 diseases, 0 missing cells)~\cite{dhivyeshrk2023}. After merging duplicate \texttt{regurgitation.1}, removing 49 all-zero columns, and dropping 57,298 exact duplicates (23.20\%), 189,647 unique profiles remained. Selecting five high-support diseases per specialization (\textbf{60 diseases total}) yielded 60,364 raw cohort rows, and pre-split exact deduplication produced \textbf{56,762 unique patient symptom profiles} across \textbf{179 active binary symptoms} (1--12 active symptoms per row, mean 5.85, median 6.0, class support 791--1,218, imbalance ratio $1.54:1$).
+
+Crucially, 3,825 unique rows (6.74\%) across 1,772 distinct symptom vectors map to $\ge 2$ clinically overlapping diseases (establishing a theoretical Bayes-optimal Top-1 ceiling near $\sim 93.3\%$). Partitioning via \texttt{StratifiedGroupKFold} grouped by the SHA hash of each 179-dimensional vector (\texttt{feature\_group\_id}) created \textbf{Train ($n = 40,544$, 71.4\%)}, \textbf{Validation ($n = 8,109$, 14.3\%)}, and \textbf{Locked Test ($n = 8,109$, 14.3\%)} splits with \textbf{zero feature-vector overlap}.
+
+\subsection{Auxiliary Lab Abnormality Dataset (Methodological Disclosure)}
+The secondary lab-abnormality review classifier (\texttt{train\_lab\_model.py}) was trained on a reproducible synthetic physiologically bounded dataset ($n = 2,400$, 8 aggregate profile features across 4 review tiers, 80/20 stratified split and 5-fold \texttt{StratifiedKFold}). Because this auxiliary dataset is synthetic rather than drawn from hospital electronic health records (EHR), its results verify feature-pipeline reproducibility only and are separated strictly from clinical validation claims.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Multi-Model Symptom Classification Benchmark}
+
+\begin{table*}[t]
+\centering
+\caption{Multi-Model Symptom Classification and Calibration Benchmark (60 Diseases, 179 Symptoms, Locked Test Set $n = 8,109$)}
+\label{tab:benchmark}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Model Family} & \textbf{3-Fold CV F1} & \textbf{Train F1} & \textbf{Val F1} & \textbf{Gap} & \textbf{Test Acc.} & \textbf{Bal. Acc.} & \textbf{Test F1} & \textbf{Top-3 Acc.} & \textbf{Log-Loss} & \textbf{Test ECE} \\
+\midrule
+0. Dummy Prior Baseline & $0.0007 \pm 0.0000$ & 0.0007 & 0.0007 & 0.0000 & 0.0215 & 0.0167 & 0.0007 & 0.0644 & 4.0756 & 0.0000 \\
+1. Logistic Regression (L2, Bal.) & $0.9218 \pm 0.0011$ & 0.9280 & 0.9211 & 0.0069 & \textbf{0.9186} & \textbf{0.9248} & \textbf{0.9200} & 0.9915 & 0.1730 & 0.0186 \\
+2. Decision Tree (CART) & $0.5590 \pm 0.0125$ & 0.5856 & 0.5825 & 0.0031 & 0.4563 & 0.4644 & 0.5790 & 0.5103 & 2.3037 & 0.0097 \\
+3. Random Forest (200 trees) & $0.9209 \pm 0.0011$ & 0.9580 & 0.9211 & 0.0369 & 0.9166 & 0.9212 & 0.9184 & 0.9919 & 0.2645 & 0.0901 \\
+4. Extra Trees (200 trees) & $0.9213 \pm 0.0007$ & 0.9625 & 0.9205 & 0.0420 & 0.9160 & 0.9207 & 0.9178 & \textbf{0.9924} & 0.2375 & 0.0667 \\
+5. Calibrated LinearSVC & $0.9193 \pm 0.0009$ & 0.9249 & 0.9185 & 0.0064 & 0.9173 & 0.9201 & 0.9187 & 0.9910 & 0.1952 & 0.0344 \\
+6. KNN ($k=15$, Cosine) & $0.9200 \pm 0.0007$ & 0.9643 & 0.9213 & 0.0430 & 0.9149 & 0.9180 & 0.9169 & 0.9915 & 0.2337 & 0.0347 \\
+7. XGBoost (\texttt{hist}, 150 trees) & $0.9203 \pm 0.0004$ & 0.9598 & 0.9198 & 0.0400 & 0.9145 & 0.9186 & 0.9166 & 0.9919 & 0.1780 & 0.0248 \\
+8. LightGBM (150 trees) & $0.9169 \pm 0.0014$ & 0.9636 & 0.9193 & 0.0443 & 0.9138 & 0.9170 & 0.9157 & 0.9920 & 0.2263 & 0.0431 \\
+9. Bernoulli Naive Bayes ($\alpha=0.5$) & \textbf{$0.9230 \pm 0.0020$} & 0.9253 & 0.9206 & \textbf{0.0047} & 0.9154 & 0.9184 & 0.9167 & 0.9909 & \textbf{0.1415} & \textbf{0.0060} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig6_model_comparison.png}
+\caption{Visual comparison of 3-fold group cross-validation Macro-F1, locked test accuracy, Top-3 accuracy, and calibration across all candidate classifier families.}
+\label{fig:modelcomp}
+\end{figure}
+
+All nine classifier families plus the naive prior baseline were trained inside Scikit-learn \texttt{Pipeline} objects and evaluated on the locked test set ($n = 8,109$), as reported in Table~\ref{tab:benchmark} and Fig.~\ref{fig:modelcomp}. High-capacity ensembles (\texttt{Random Forest}, \texttt{Extra Trees}, \texttt{XGBoost}, \texttt{LightGBM}) and \texttt{KNN} memorized training combinations (0.9580--0.9643 Train Macro-F1), suffering a 0.0369--0.0443 generalization gap and elevated probability miscalibration (Test ECE up to 0.0901).
+
+\subsection{Hyperparameter Tuning and Champion Selection}
+
+\begin{table*}[t]
+\centering
+\caption{Validation Hyperparameter Tuning Trials Ranked by Composite Selection Score $J_{\mathrm{sel}}$ ($n = 8,109$)}
+\label{tab:tuning}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Candidate Trial} & \textbf{Hyperparameters} & \textbf{Train F1} & \textbf{Val F1} & \textbf{Gap} & \textbf{Val Top-3} & \textbf{Val Log-Loss} & \textbf{Val ECE} & \textbf{Score $J_{\mathrm{sel}}$} \\
+\midrule
+\textbf{\texttt{BernoulliNB\_alpha0.1} (Champion)} & $\alpha=0.1$ & 0.9254 & 0.9210 & \textbf{0.0044} & 0.9922 & \textbf{0.1333} & \textbf{0.0048} & \textbf{1.21152} \\
+\texttt{BernoulliNB\_alpha0.5} & $\alpha=0.5$ & 0.9253 & 0.9206 & 0.0047 & 0.9922 & 0.1337 & 0.0052 & 1.21105 \\
+\texttt{LogisticRegression\_C2.0} & $C=2.0$, L2, balanced & 0.9285 & \textbf{0.9219} & 0.0066 & 0.9924 & 0.1570 & 0.0163 & 1.21014 \\
+\texttt{LogisticRegression\_C1.0} & $C=1.0$, L2, balanced & 0.9280 & 0.9211 & 0.0069 & 0.9914 & 0.1690 & 0.0200 & 1.20807 \\
+\texttt{LogisticRegression\_C0.5} & $C=0.5$, L2, balanced & 0.9272 & 0.9215 & 0.0057 & 0.9922 & 0.1874 & 0.0311 & 1.20668 \\
+\texttt{LightGBM\_leaves20\_lr0.05} & 200 trees, 20 leaves, lr~0.05 & 0.9479 & 0.9190 & 0.0289 & \textbf{0.9926} & 0.1633 & 0.0215 & 1.20646 \\
+\texttt{RandomForest\_depth35\_leaf3} & 300 trees, depth~35, leaf~3 & 0.9371 & 0.9175 & 0.0196 & 0.9884 & 0.9452 & 0.4186 & 1.12490 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig7_calibration_importance.png}
+\caption{Probability calibration curves and validation feature importance diagnostics confirming minimal calibration error (\texttt{ECE = 0.0075}) for \texttt{BernoulliNB\_alpha0.1}.}
+\label{fig:calib}
+\end{figure}
+
+Table~\ref{tab:tuning} details validation tuning via~\eqref{eq:jsel}. Champion \texttt{BernoulliNB\_alpha0.1} (16.3~KB serialized artifact) achieved the smallest train--validation gap (0.0044), lowest validation Log-Loss (0.1333) and ECE (0.0048), and strong locked test performance (Fig.~\ref{fig:calib}): \textbf{91.42\% Top-1 Accuracy}, \textbf{91.80\% Balanced Accuracy}, \textbf{91.61\% Macro Precision}, \textbf{91.80\% Macro Recall}, \textbf{91.55\% Macro-F1}, \textbf{91.45\% Weighted-F1}, \textbf{99.10\% Top-3 Accuracy}, \textbf{99.73\% Top-5 Accuracy}, \textbf{0.1412 Log-Loss}, \textbf{0.0887 Multi-class Brier Score}, and \textbf{0.0075 Test ECE}.
+
+\subsection{Specialization Routing, Slice Analysis, Uncertainty, and Cross-Source Shift}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig8_specialization_confusion_matrix.png}
+\caption{Independent locked test set ($n = 8,109$) confusion matrix aggregated across 12 medical specializations, achieving 98.03\% Top-1 specialist routing accuracy and 98.03\% Macro-F1.}
+\label{fig:cm}
+\end{figure}
+
+Deep error analysis on the locked test set ($n = 8,109$) yielded four operational findings:
+\begin{enumerate}
+    \item \textbf{Medical Specialization Accuracy:} Mapping predicted diseases to the 12 clinical specializations attained \textbf{98.03\% Top-1 Accuracy} and \textbf{98.03\% Macro-F1} (Fig.~\ref{fig:cm}). Exactly 17 of the top 20 (85\%) disease-level off-diagonal confusions occurred within the same specialty (e.g., \textit{infectious} versus \textit{noninfectious gastroenteritis}, 39 and 37 cases, both Gastroenterologist; \textit{psychotic disorder} versus \textit{schizophrenia}, 38 and 28 cases, both Psychiatrist; \textit{acute bronchitis} versus \textit{COPD}, 34 and 10 cases, both Pulmonologist; and \textit{spinal stenosis}, \textit{herniated disk}, and \textit{spondylosis}, all Orthopedist).
+    \item \textbf{Unambiguous vs.\ Ambiguous Symptom Slices:} On the $n = 7,562$ unambiguous test profiles, Top-1 accuracy reached \textbf{95.16\%}. On the $n = 547$ ambiguous vectors shared by multiple diseases, Top-1 accuracy was 39.67\%, whereas \textbf{Top-3 differential accuracy reached 88.48\%}, empirically justifying ranked differential reporting.
+    \item \textbf{Entropy Separation and Class Support Balance:} Mean Top-1 confidence on correctly classified cases was \textbf{0.9640} (mean entropy \textbf{0.0892 bits}) versus \textbf{0.4625} (mean entropy \textbf{1.3989 bits}, $15.7\times$ higher) on misclassified cases. Mean F1 across the 10 lowest-support classes (0.9195) slightly exceeded the 10 highest-support classes (0.9091). Top permutation importance drivers included \texttt{headache} ($0.0158 \pm 0.0007$), \texttt{difficulty\_breathing} (0.0097), \texttt{allergic\_reaction} (0.0069), \texttt{sharp\_chest\_pain} (0.0067), and \texttt{lip\_swelling} (0.0060).
+    \item \textbf{Zero-Shot Cross-Source Covariate Shift:} Evaluating the champion without retraining on 75 unique deduplicated templates spanning 11 overlapping diseases from the historical Columbia dataset (47 mapped symptom pairs) achieved 28.00\% Top-1 across all 60 classes, 34.67\% Top-3, 65.33\% Top-5, and 44.00\% Top-1 within the 11 overlapping classes, illustrating ontology covariate shift.
+\end{enumerate}
+
+\subsection{Auxiliary Lab Abnormality Classifier and Verification Suites}
+On the synthetic 8-feature lab profile set ($n = 2,400$; test $n = 480$), all five compared models (\texttt{LogisticRegression}, \texttt{RandomForest}, \texttt{GradientBoosting}, \texttt{XGBoost}, and \texttt{LightGBM}) attained 0.9970 Test Macro-F1 (0.9976 Macro Precision, 0.9964 Macro Recall, 1.0000 OvR ROC-AUC for the top four; 0.9999 for LightGBM; 1/480 error between \texttt{priority\_clinical\_review} and \texttt{multi\_marker\_abnormality}), with 5-fold CV Macro-F1 ranging from $0.9917 \pm 0.0029$ (\texttt{LogisticRegression}) to $0.9962 \pm 0.0042$ (\texttt{GradientBoosting}). Automated tests verified 40/40 frontend Vitest cases and 15/15 ML/OCR Pytest cases (digital/scanned PDF handling, non-fabricating CBC extraction, and OOD/gate enforcement).
+
+\begin{table*}[t]
+\centering
+\caption{Positioning Smart Health Triage Against Published Clinical-Vignette Symptom-Checker Audits}
+\label{tab:comparison}
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Evaluation Dimension} & \textbf{Semigran \textit{et al.} (2015)~\cite{semigran2015}} & \textbf{Ceney \textit{et al.} (2021)~\cite{ceney2021}} & \textbf{Smart Health Triage (This Prototype)} \\
+\midrule
+Audit / Dataset Basis & 23 tools on 45 clinical vignettes & 12 tools on 50 NICE vignettes & Leak-free 60-disease ML test set ($n=8,109$); vignette audit planned \\
+Input Language & English structured forms & English structured forms & Natural-language English, Hindi, and Hinglish \\
+Safety Architecture & Coupled proprietary logic (80\% emergent) & Coupled proprietary logic (71.8\% safe) & Decoupled Stage-0 deterministic 7-rule engine + monotonic escalation \\
+Condition Ranking & Top-1: 34\%, Top-3: 51\%, Top-20: 58\% & Top-1: 37.7\%, Top-5: 51.0\% & 60-class corpus: Top-1: 91.42\%, Top-3: 99.10\%, Spec.: 98.03\%\textsuperscript{*} \\
+Calibration \& OOD & Not reported / unavailable & Not reported / unavailable & Test ECE = 0.0075; $15.7\times$ entropy gap; OOD $\ell(\mathbf{x}) < -12.44$ \\
+Explainability & Black-box proprietary & Black-box proprietary & Closed-form Bernoulli log-odds + global permutation importance \\
+Lab Report OCR & Excluded (manual lab entry in 1/23 tools) & Excluded (lab references stripped) & PyMuPDF + OpenCV + EasyOCR + mandatory patient verification \\
+Care Continuity & Advisory text only & Advisory text only (51.0\% excess use) & 12-specialty consensus + RBAC doctor portal + slot-locked booking \\
+\bottomrule
+\multicolumn{4}{@{}l}{\footnotesize \textsuperscript{*}In-distribution 60-class corpus metrics are \emph{not} directly comparable to open-domain clinical-vignette accuracies~\cite{ceney2021,semigran2015}.}
+\end{tabular}
+\end{table*}
+
+\subsection{Discussion of Empirical Findings}
+Positioning Smart Health Triage alongside~\cite{ceney2021,semigran2015} (Table~\ref{tab:comparison}) highlights four engineering principles for digital pre-consultation systems. First, decoupling deterministic safety screening from probabilistic inference directly addresses the emergent under-triage observed in~\cite{ceney2021} (where only 71.8\% of emergencies received safe disposition): Stage-0 rules escalate life-threatening red flags before condition classification is attempted. Second, probability calibration and specialty-level routing offer greater clinical utility than uncalibrated Top-1 disease labels: 85\% of top confusions preserve the target specialization (98.03\% specialist Top-1), while well-calibrated entropy ($15.7\times$ error separation, ECE~=~0.0075) provides an auditable fallback signal that tree ensembles (Random Forest ECE~=~0.0901) distort. Third, forensic duplication auditing is indispensable in medical ML: exposing 93.82\% duplicates and 97.62\% test leakage in the standard 4,920-row dataset explains inflated claims that collapse under zero-shot covariate shift. Fourth, human-in-the-loop OCR verification prevents silent downstream errors by enforcing explicit \texttt{needs\_reference\_range} flags and decoupling OCR legibility scores from ML confidence.
+
+\section{Limitations and Future Scope}
+\label{sec:limits}
+Six concrete limitations define the current scope of this prototype:
+\begin{enumerate}
+    \item \textbf{Non-Observational Symptom Corpus:} \texttt{Disease-Symptom-Extensive-Clean}~\cite{dhivyeshrk2023} lacks patient age, biological sex, vital signs, symptom duration, and longitudinal clinical outcomes emphasized in~\cite{semigran2015}.
+    \item \textbf{Pending Clinical Vignette Benchmark:} Smart Health Triage has not yet been audited against the 45 Semigran~\cite{semigran2015} and 50 Ceney~\cite{ceney2021} clinical vignettes or evaluated in prospective user trials.
+    \item \textbf{Synthetic Lab ML and Standalone Gemini Summary Service:} \texttt{lab\_abnormality\_model.joblib} was trained on synthetic lab profiles ($n = 2,400$) and requires retraining on de-identified hospital cohorts (e.g., NHANES or MIMIC-IV). Moreover, \texttt{geminiReportSummary.service.js} is currently implemented as a standalone backend module awaiting integration into \texttt{ocr.controller.js} alongside numeric-fidelity checks.
+    \item \textbf{Real-World OCR Diversity:} Multi-column scans, clinician stamps, handwritten notes, and Devanagari headers require evaluation on de-identified real lab scans and optional \texttt{pdfplumber}/PaddleOCR support.
+    \item \textbf{Fixed 60-Class Scope:} Zero-shot cross-source accuracy (28\%--44\% Top-1) confirms sensitivity to unmodeled conditions and symptom-ontology mismatch.
+    \item \textbf{Non-Certified Prototype Status:} The platform is an educational B.Tech research prototype, not cleared as Software as a Medical Device.
+\end{enumerate}
+
+Future scope centers on executing a structured four-experiment evaluation protocol: (i) dual-rater clinical-vignette testing of the 45/50 vignettes~\cite{ceney2021,semigran2015} across English and Hindi/Hinglish lay phrasing (measuring red-flag sensitivity, NICE disposition safety, and self-care over-triage); (ii) a 200-utterance adversarial negation stress test for Stage~0; (iii) Character/Word Error Rate and zero-fabrication benchmarking over 50--100 de-identified scanned lab reports; and (iv) retraining the lab abnormality classifier on public clinical EHR cohorts alongside wired Gemini report-summary factual verification.
+
+\section{Conclusion}
+\label{sec:conclusion}
+This paper introduced \textbf{Smart Health Triage}, an open-architecture MERN and FastAPI pre-consultation intelligence prototype designed to address safety coupling, evaluation leakage, poor calibration, and fragmented laboratory workflows identified in prior symptom-checker audits~\cite{ceney2021,semigran2015}. By integrating Stage-0 deterministic multilingual emergency screening, leak-free \texttt{StratifiedGroupKFold} model selection culminating in calibrated Bernoulli Naive Bayes ($\alpha = 0.1$, ECE~=~0.0075, 91.55\% Macro-F1, 99.10\% Top-3, 98.03\% specialist Top-1), exact additive log-odds explainability, OOD guardrails, patient-verified non-fabricating OCR, and conflict-locked appointment scheduling, the platform establishes a transparent engineering foundation for safe digital triage prior to formal clinical-vignette and EHR validation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
