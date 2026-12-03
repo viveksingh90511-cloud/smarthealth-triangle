@@ -2,6 +2,8 @@
 
 **A MERN-Based Conversational AI System for Symptom Assessment and Specialist Recommendation**
 
+**Live Production App:** [https://frontend-beryl-xi-piirgm7avg.vercel.app/](https://frontend-beryl-xi-piirgm7avg.vercel.app/)
+
 > **Research & Educational Disclaimer:** Smart Health Triage is a final-year B.Tech CSE research prototype designed strictly for educational and pre-consultation decision-support demonstrations. It is **not** a clinically validated diagnostic tool and must never replace licensed medical professionals or emergency services (112 / 108 / 911).
 
 ---
